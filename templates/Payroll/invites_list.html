@@ -1,0 +1,184 @@
+{% extends 'Payroll/admin_base.html' %}
+{% load static %}
+
+{% block title %}Employee Invitations{% endblock %}
+
+{% block extra_css %}
+<style>
+    .alert {
+        font-size: 1.1rem;
+        font-weight: 500;
+        border-left: 5px solid;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .alert-success::before {
+        content: "✓ ";
+        font-weight: bold;
+        margin-right: 8px;
+    }
+
+    .alert-success {
+        border-left-color: #28a745;
+        background-color: #d4edda;
+        color: #155724;
+    }
+
+    .alert-danger::before,
+    .alert-error::before {
+        content: "⚠ ";
+        font-weight: bold;
+        margin-right: 8px;
+    }
+
+    .alert-danger,
+    .alert-error {
+        border-left-color: #dc3545;
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+
+    .alert-warning::before {
+        content: "⚠ ";
+        font-weight: bold;
+        margin-right: 8px;
+    }
+
+    .alert-warning {
+        border-left-color: #ffc107;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="container-fluid py-4">
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <h2><i class="bi bi-envelope-open-text"></i> Employee Invitations</h2>
+                <p class="text-muted">Send secure onboarding invitations to new employees</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#sendInviteModal">
+                    <i class="bi bi-paper-plane"></i> Send New Invite
+                </button>
+            </div>
+        </div>
+
+        <!-- Invites Table -->
+        <div class="card shadow-sm">
+            <div class="card-header" style="background-color: #FF6B35; color: white;">
+                <h5 class="mb-0"><i class="bi bi-list"></i> All Invitations</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                        <tr>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Department</th>
+                            <th>Sent</th>
+                            <th>Expires</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for invite in invites %}
+                            <tr>
+                                <td><strong>{{ invite.full_name }}</strong></td>
+                                <td>{{ invite.email }}</td>
+                                <td>{{ invite.department|default:"—" }}</td>
+                                <td>{{ invite.created_at|date:"M d, Y g:i A" }}</td>
+                                <td>{{ invite.expires_at|date:"M d, Y g:i A" }}</td>
+                                <td>
+                                    {% if invite.used_at %}
+                                        <span class="badge bg-success">Used on {{ invite.used_at|date:"M d, Y" }}</span>
+                                    {% elif invite.expires_at < now %}
+                                        <span class="badge bg-danger">Expired</span>
+                                    {% else %}
+                                        <span class="badge" style="background-color: #F7931E; color: white;">Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if not invite.used_at and invite.expires_at >= now %}
+                                        <a href="{% url 'Payroll:invite_resend' invite.pk %}"
+                                           class="btn btn-sm btn-outline-primary" title="Resend">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                        </a>
+                                        <a href="{% url 'Payroll:invite_cancel' invite.pk %}"
+                                           class="btn btn-sm btn-outline-danger"
+                                           onclick="return confirm('Cancel this invite?')" title="Cancel">
+                                            <i class="bi bi-x-circle"></i>
+                                        </a>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                                    <p class="mt-2">No invitations sent yet.</p>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send Invite Modal -->
+    <div class="modal fade" id="sendInviteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="modal-header" style="background-color: #FF6B35; color: white;">
+                        <h5 class="modal-title"><i class="bi bi-paper-plane"></i> Send Employee Invite</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Full Name *</label>
+                            <input type="text" name="full_name" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Email Address *</label>
+                            <input type="email" name="email" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Department</label>
+                            <input type="text" name="department" class="form-control"
+                                   placeholder="e.g., Software Development">
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> The employee will receive a secure link valid for 48
+                            hours.
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i> Send Invite
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function() {
+            var alerts = document.querySelectorAll('.alert:not(.alert-info)');
+            alerts.forEach(function(alert) {
+                var bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+{% endblock %}

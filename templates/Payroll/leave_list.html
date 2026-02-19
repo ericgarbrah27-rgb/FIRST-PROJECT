@@ -1,0 +1,369 @@
+{% extends base_template %}
+
+{% block title %}Leave Requests - AmaliTech Payroll{% endblock %}
+{% block page_title %}{% if request.user.is_staff %}Leave Requests{% else %}My Leave Requests{% endif %}{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+    <!-- Header Section -->
+    <div class="mb-4">
+        <h4><i class="bi bi-calendar-event me-2" style="color: #FF6B35;"></i>{% if request.user.is_staff %}All Leave Requests{% else %}My Leave Requests{% endif %}</h4>
+        <p class="text-muted mb-3">View and manage leave requests</p>
+        {% if not request.user.is_staff %}
+        <a href="{% url 'Payroll:leave_add' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-2"></i>New Leave Request
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Leave Balance Cards (only for employees) -->
+    {% if not request.user.is_staff and employee %}
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="balance-card balance-annual">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted d-block">Annual Leave</small>
+                        <h4 class="mb-0 mt-1" id="annualDays" data-entitlement="15">
+                            {{ employee.annual_leave_balance|default:15 }} days
+                        </h4>
+                    </div>
+                    <div class="balance-icon">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="balance-card balance-sick">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted d-block">Sick Leave</small>
+                        <h4 class="mb-0 mt-1" id="sickDays" data-entitlement="10">
+                            {{ employee.sick_leave_balance|default:10 }} days
+                        </h4>
+                    </div>
+                    <div class="balance-icon">
+                        <i class="bi bi-heart-pulse"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="balance-card balance-total">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted d-block">Total Requests</small>
+                        <h4 class="mb-0 mt-1">{{ leaves|length }}</h4>
+                    </div>
+                    <div class="balance-icon">
+                        <i class="bi bi-list-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Leave Requests Table -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <strong><i class="bi bi-table me-2"></i>{% if request.user.is_staff %}All Leave Requests{% else %}Your Leave History{% endif %}</strong>
+            {% if leaves %}
+            <span class="badge bg-secondary ms-2">{{ leaves|length }}</span>
+            {% endif %}
+        </div>
+        <div class="card-body p-0">
+            {% if leaves %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            {% if request.user.is_staff %}
+                            <th>Employee</th>
+                            {% endif %}
+                            <th>Type</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Days</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            {% if request.user.is_staff %}
+                            <th>Actions</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in leaves %}
+                        <tr>
+                            {% if request.user.is_staff %}
+                            <td><strong>{{ leave.employee.full_name }}</strong></td>
+                            {% endif %}
+                            <td>
+                                <span class="leave-type-badge leave-{{ leave.leave_type }}">
+                                    {{ leave.get_leave_type_display }}
+                                </span>
+                            </td>
+                            <td>{{ leave.start_date|date:"M d, Y" }}</td>
+                            <td>{{ leave.end_date|date:"M d, Y" }}</td>
+                            <td><strong>{{ leave.total_days }}</strong></td>
+                            <td>
+                                <span class="reason-text" title="{{ leave.reason }}">
+                                    {{ leave.reason|truncatewords:8 }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if leave.status == 'approved' %}
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle me-1"></i>Approved
+                                    </span>
+                                {% elif leave.status == 'rejected' %}
+                                    <span class="badge bg-danger">
+                                        <i class="bi bi-x-circle me-1"></i>Rejected
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="bi bi-clock me-1"></i>Pending
+                                    </span>
+                                {% endif %}
+                            </td>
+                            {% if request.user.is_staff %}
+                            <td>
+                                {% if leave.status == 'pending' %}
+                                <a href="{% url 'Payroll:leave_action' leave.pk 'approve' %}"
+                                   class="btn btn-sm btn-success me-1"
+                                   onclick="return confirm('Approve this leave request?')">
+                                    <i class="bi bi-check"></i>
+                                </a>
+                                <a href="{% url 'Payroll:leave_action' leave.pk 'reject' %}"
+                                   class="btn btn-sm btn-danger"
+                                   onclick="return confirm('Reject this leave request?')">
+                                    <i class="bi bi-x"></i>
+                                </a>
+                                {% else %}
+                                <span class="text-muted small">Reviewed</span>
+                                {% endif %}
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <!-- Empty State -->
+            <div class="text-center py-5">
+                <i class="bi bi-calendar-x empty-icon"></i>
+                <h5 class="mt-3 mb-2">No Leave Requests</h5>
+                <p class="text-muted mb-3">
+                    {% if request.user.is_staff %}
+                        No leave requests have been submitted yet.
+                    {% else %}
+                        You haven't made any leave requests yet.
+                    {% endif %}
+                </p>
+                {% if not request.user.is_staff %}
+                <a href="{% url 'Payroll:leave_add' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-2"></i>Create Your First Request
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Colors */
+    :root {
+        --amalitech-orange: #FF6B35;
+        --annual-color: #27ae60;
+        --sick-color: #9b59b6;
+        --total-color: #3498db;
+    }
+
+    /* Balance Cards */
+    .balance-card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        border-left: 3px solid #dee2e6;
+        transition: all 0.2s;
+    }
+
+    .balance-card:hover {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transform: translateY(-2px);
+    }
+
+    .balance-annual {
+        border-left-color: var(--annual-color);
+    }
+
+    .balance-annual h4 {
+        color: var(--annual-color);
+    }
+
+    .balance-annual .balance-icon {
+        color: var(--annual-color);
+    }
+
+    .balance-sick {
+        border-left-color: var(--sick-color);
+    }
+
+    .balance-sick h4 {
+        color: var(--sick-color);
+    }
+
+    .balance-sick .balance-icon {
+        color: var(--sick-color);
+    }
+
+    .balance-total {
+        border-left-color: var(--total-color);
+    }
+
+    .balance-total h4 {
+        color: var(--total-color);
+    }
+
+    .balance-total .balance-icon {
+        color: var(--total-color);
+    }
+
+    .balance-icon {
+        font-size: 2rem;
+        opacity: 0.3;
+    }
+
+    /* Card */
+    .card {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .card-header {
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    /* Table */
+    .table thead th {
+        background: #f8f9fa;
+        font-weight: 600;
+        font-size: 0.9rem;
+        border-bottom: 2px solid #dee2e6;
+        padding: 12px 15px;
+    }
+
+    .table tbody td {
+        padding: 12px 15px;
+        vertical-align: middle;
+    }
+
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    /* Leave Type Badges */
+    .leave-type-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .leave-annual {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .leave-sick {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    .leave-maternity, .leave-paternity {
+        background: #d1ecf1;
+        color: #0c5460;
+    }
+
+    .leave-unpaid {
+        background: #e2e3e5;
+        color: #383d41;
+    }
+
+    /* Reason Text */
+    .reason-text {
+        display: block;
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: help;
+    }
+
+    /* Empty State */
+    .empty-icon {
+        font-size: 3rem;
+        color: #dee2e6;
+    }
+
+    /* Buttons */
+    .btn-primary {
+        background-color: var(--amalitech-orange);
+        border-color: var(--amalitech-orange);
+    }
+
+    .btn-primary:hover {
+        background-color: #e85a2a;
+        border-color: #e85a2a;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const annualEl = document.getElementById('annualDays');
+    const sickEl = document.getElementById('sickDays');
+
+    if (annualEl || sickEl) {
+        const annualEntitlement = parseInt(annualEl?.dataset.entitlement || '15', 10);
+        const sickEntitlement = parseInt(sickEl?.dataset.entitlement || '10', 10);
+
+        let usedAnnual = 0;
+        let usedSick = 0;
+
+        const rows = document.querySelectorAll('.table tbody tr');
+        rows.forEach(row => {
+            const statusBadge = row.querySelector('.badge.bg-success');
+            if (!statusBadge) return;
+
+            const daysEl = row.querySelector('td strong');
+            const days = parseInt(daysEl?.textContent || '0', 10);
+
+            const rowText = row.textContent.toLowerCase();
+            if (rowText.includes('annual')) usedAnnual += days;
+            else if (rowText.includes('sick')) usedSick += days;
+        });
+
+        if (annualEl) {
+            const left = Math.max(annualEntitlement - usedAnnual, 0);
+            annualEl.textContent = left + ' days';
+        }
+        if (sickEl) {
+            const left = Math.max(sickEntitlement - usedSick, 0);
+            sickEl.textContent = left + ' days';
+        }
+    }
+});
+</script>
+{% endblock %}

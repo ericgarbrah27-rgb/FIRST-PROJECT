@@ -1,0 +1,549 @@
+{% extends "Payroll/admin_base.html" %}
+{% load humanize %}
+
+{% block title %}Manage Salary Components - AmaliTech Payroll{% endblock %}
+{% block page_title %}Salary Components{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="mb-4">
+        <h4><i class="bi bi-gear-wide-connected me-2" style="color: #FF6B35;"></i>Salary Components</h4>
+        <p class="text-muted">Manage allowances and deductions for payroll</p>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-3">
+            <div class="stat-box stat-allowance">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted d-block">Allowance Types</small>
+                        <h4 class="mb-0 mt-1">{{ allowance_types|length }}</h4>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="bi bi-plus-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="stat-box stat-deduction">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted d-block">Deduction Types</small>
+                        <h4 class="mb-0 mt-1">{{ deduction_types|length }}</h4>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="bi bi-dash-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-4" id="componentTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="allowances-tab" data-bs-toggle="tab" data-bs-target="#allowances" type="button">
+                <i class="bi bi-plus-circle me-2"></i>Allowances
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="deductions-tab" data-bs-toggle="tab" data-bs-target="#deductions" type="button">
+                <i class="bi bi-dash-circle me-2"></i>Deductions
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="componentTabsContent">
+        <!-- Allowances Tab -->
+        <div class="tab-pane fade show active" id="allowances">
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card card-allowances">
+                        <div class="card-header">
+                            <i class="bi bi-list-ul me-2"></i>
+                            <strong>Allowance Types</strong>
+                            <span class="badge bg-secondary ms-2">{{ allowance_types|length }}</span>
+                        </div>
+                        <div class="card-body p-0">
+                            {% if allowance_types %}
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Default Amount</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in allowance_types %}
+                                        <tr>
+                                            <td><strong>{{ item.name }}</strong></td>
+                                            <td><span class="text-success">GH₵{{ item.default_amount|intcomma }}</span></td>
+                                            <td>
+                                                <form action="{% url 'Payroll:allowance_type_delete' item.pk %}" method="post" class="d-inline">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                            onclick="return confirm('Delete this allowance type?')">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-5">
+                                <i class="bi bi-inbox empty-icon"></i>
+                                <p class="text-muted mt-3">No allowance types yet</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card card-form-allowance">
+                        <div class="card-header">
+                            <i class="bi bi-plus-circle me-2"></i>
+                            <strong>Add Allowance</strong>
+                        </div>
+                        <div class="card-body">
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="component_type" value="allowance">
+
+                                <div class="mb-3">
+                                    <label for="allowance_name" class="form-label fw-bold">Type Name</label>
+                                    <input type="text" class="form-control" id="allowance_name" name="name"
+                                           list="allowance-list" placeholder="e.g., Transport Allowance" required>
+                                    <!-- Existing DB items + Curated Ghana list -->
+                                    <datalist id="allowance-list">
+                                        {% for a in allowance_types %}
+                                            <option value="{{ a.name }}">
+                                        {% endfor %}
+                                        <!-- Ghana – Common Allowances -->
+                                        <option value="Transport Allowance">
+                                        <option value="Housing Allowance">
+                                        <option value="Rent Allowance">
+                                        <option value="Utility Allowance">
+                                        <option value="Electricity Allowance">
+                                        <option value="Water Allowance">
+                                        <option value="Fuel Allowance">
+                                        <option value="Vehicle Maintenance Allowance">
+                                        <option value="Communication Allowance">
+                                        <option value="Internet/Data Allowance">
+                                        <option value="Mobile/Airtime Allowance">
+                                        <option value="Medical Allowance">
+                                        <option value="Health Insurance Allowance">
+                                        <option value="Meal/Lunch Allowance">
+                                        <option value="Feeding Allowance">
+                                        <option value="Entertainment Allowance">
+                                        <option value="Clothing/Uniform Allowance">
+                                        <option value="Laundry Allowance">
+                                        <option value="Risk/Hazard Allowance">
+                                        <option value="Field/Travel Allowance">
+                                        <option value="Per Diem (Local)">
+                                        <option value="Per Diem (International)">
+                                        <option value="Outstation Allowance">
+                                        <option value="Relocation Allowance">
+                                        <option value="Education Allowance">
+                                        <option value="Book Allowance">
+                                        <option value="Training Allowance">
+                                        <option value="Professional Development Allowance">
+                                        <option value="Professional Membership Allowance">
+                                        <option value="Responsibility Allowance">
+                                        <option value="Acting Allowance">
+                                        <option value="Special Duty Allowance">
+                                        <option value="Standby/On-call Allowance">
+                                        <option value="Shift Allowance">
+                                        <option value="Night Duty Allowance">
+                                        <option value="Overtime Allowance">
+                                        <option value="Performance Bonus">
+                                        <option value="Christmas Bonus (13th Month)">
+                                        <option value="Retention Allowance">
+                                        <option value="Hardship Allowance">
+                                        <option value="Remote Work Allowance">
+                                        <option value="Tools/Equipment Allowance">
+                                        <option value="Rent Subsidy">
+                                        <option value="Transport Reimbursement">
+                                        <option value="Mileage Reimbursement">
+                                        <option value="Driver Allowance">
+                                        <option value="Security Allowance">
+                                        <option value="Domestic Support Allowance">
+                                        <option value="Housing Furnishing Allowance">
+                                        <option value="Children Education Allowance">
+                                        <option value="Leave Allowance">
+                                        <option value="Leave Travel Allowance">
+                                        <option value="Medical Reimbursement">
+                                        <option value="Long Service Award (Cash)">
+                                    </datalist>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="allowance_amount" class="form-label fw-bold">Default Amount (Optional)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">GH₵</span>
+                                        <input type="number" class="form-control" id="allowance_amount"
+                                               name="default_amount" step="0.01" placeholder="0.00">
+                                    </div>
+                                    <small class="text-muted">Can be customized per employee</small>
+                                </div>
+
+                                <button type="submit" name="allowance_submit" class="btn btn-success w-100">
+                                    <i class="bi bi-plus-circle me-2"></i>Add Allowance Type
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deductions Tab -->
+        <div class="tab-pane fade" id="deductions">
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card card-deductions">
+                        <div class="card-header">
+                            <i class="bi bi-list-ul me-2"></i>
+                            <strong>Deduction Types</strong>
+                            <span class="badge bg-secondary ms-2">{{ deduction_types|length }}</span>
+                        </div>
+                        <div class="card-body p-0">
+                            {% if deduction_types %}
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Default Amount</th>
+                                            <th>Confidential</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in deduction_types %}
+                                        <tr>
+                                            <td><strong>{{ item.name }}</strong></td>
+                                            <td><span class="text-danger">GH₵{{ item.default_amount|intcomma }}</span></td>
+                                            <td>
+                                                {% if item.is_confidential %}
+                                                    <span class="badge bg-warning text-dark">
+                                                        <i class="bi bi-lock-fill me-1"></i>Yes
+                                                    </span>
+                                                {% else %}
+                                                    <span class="text-muted">No</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <form action="{% url 'Payroll:deduction_type_delete' item.pk %}" method="post" class="d-inline">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                            onclick="return confirm('Delete this deduction type?')">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-5">
+                                <i class="bi bi-inbox empty-icon"></i>
+                                <p class="text-muted mt-3">No deduction types yet</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card card-form-deduction">
+                        <div class="card-header">
+                            <i class="bi bi-dash-circle me-2"></i>
+                            <strong>Add Deduction</strong>
+                        </div>
+                        <div class="card-body">
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="component_type" value="deduction">
+
+                                <div class="mb-3">
+                                    <label for="deduction_name" class="form-label fw-bold">Type Name</label>
+                                    <input type="text" class="form-control" id="deduction_name" name="name"
+                                           list="deduction-list" placeholder="e.g., Loan Repayment" required>
+                                    <!-- Existing DB items + Curated Ghana list -->
+                                    <datalist id="deduction-list">
+                                        {% for d in deduction_types %}
+                                            <option value="{{ d.name }}">
+                                        {% endfor %}
+                                        <!-- Ghana – Common Deductions -->
+                                        <option value="Salary Advance Recovery">
+                                        <option value="Loan Repayment - Staff Loan">
+                                        <option value="Loan Repayment - Bank">
+                                        <option value="Welfare Dues">
+                                        <option value="Credit Union Contribution">
+                                        <option value="Union Dues">
+                                        <option value="Provident Fund (Tier 3) Contribution">
+                                        <option value="Provident Fund Loan Repayment">
+                                        <option value="Health Insurance Premium">
+                                        <option value="Life Insurance Premium">
+                                        <option value="Group Insurance Premium">
+                                        <option value="Company Rent Recovery">
+                                        <option value="Company Asset Recovery (Laptop/Phone)">
+                                        <option value="Uniform/Tools Recovery">
+                                        <option value="Overpayment Recovery">
+                                        <option value="Unpaid Leave Deduction">
+                                        <option value="Absenteeism/Lateness Deduction">
+                                        <option value="Damage/Loss Deduction">
+                                        <option value="Garnishment/Attachment">
+                                        <option value="Court Order Deduction">
+                                        <option value="Child Support">
+                                        <option value="Spousal Maintenance">
+                                        <option value="Canteen/Feeding Deduction">
+                                        <option value="Transport Service Deduction">
+                                        <option value="Fuel Card Deduction">
+                                        <option value="Internet/Airtime Deduction">
+                                        <option value="Medical Co-Payment">
+                                        <option value="Training Bond Recovery">
+                                        <option value="Susu/Thrift Savings">
+                                        <option value="CSR/Charity Donation">
+                                        <option value="Funeral Donation Contribution">
+                                        <option value="Parking Fee">
+                                        <option value="Car Loan Repayment">
+                                        <option value="Staff Housing/Mortgage Repayment">
+                                        <option value="T&T Advance Recovery">
+                                        <option value="Tax Adjustment">
+                                        <option value="PAYE Tax Arrears">
+                                        <option value="SSNIT (Employee 5.5%)">
+                                    </datalist>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="deduction_amount" class="form-label fw-bold">Default Amount (Optional)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">GH₵</span>
+                                        <input type="number" class="form-control" id="deduction_amount"
+                                               name="default_amount" step="0.01" placeholder="0.00">
+                                    </div>
+                                    <small class="text-muted">Can be customized per employee</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="is_confidential" name="is_confidential">
+                                        <label class="form-check-label" for="is_confidential">
+                                            <i class="bi bi-lock-fill me-1"></i>Mark as confidential
+                                        </label>
+                                    </div>
+                                    <small class="text-muted">Restricted visibility for sensitive deductions</small>
+                                </div>
+
+                                <button type="submit" name="deduction_submit" class="btn btn-danger w-100">
+                                    <i class="bi bi-dash-circle me-2"></i>Add Deduction Type
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div> <!-- /row -->
+        </div> <!-- /tab-pane -->
+    </div> <!-- /tab-content -->
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Colors */
+    :root {
+        --amalitech-orange: #FF6B35;
+        --allowance-green: #27ae60;
+        --deduction-red: #e74c3c;
+    }
+
+    /* Stat Boxes */
+    .stat-box {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        border-left: 3px solid #dee2e6;
+        transition: all 0.2s;
+    }
+
+    .stat-box:hover {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transform: translateY(-2px);
+    }
+
+    .stat-allowance {
+        border-left-color: var(--allowance-green);
+    }
+
+    .stat-allowance h4 {
+        color: var(--allowance-green);
+        font-weight: 600;
+    }
+
+    .stat-allowance .stat-icon {
+        color: var(--allowance-green);
+    }
+
+    .stat-deduction {
+        border-left-color: var(--deduction-red);
+    }
+
+    .stat-deduction h4 {
+        color: var(--deduction-red);
+        font-weight: 600;
+    }
+
+    .stat-deduction .stat-icon {
+        color: var(--deduction-red);
+    }
+
+    .stat-icon {
+        font-size: 2rem;
+        opacity: 0.3;
+    }
+
+    .stat-box small {
+        font-weight: 500;
+    }
+
+    /* Cards */
+    .card {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        margin-bottom: 1.5rem;
+    }
+
+    .card-allowances {
+        border-top: 3px solid var(--allowance-green);
+    }
+
+    .card-deductions {
+        border-top: 3px solid var(--deduction-red);
+    }
+
+    .card-form-allowance {
+        border-top: 3px solid var(--allowance-green);
+    }
+
+    .card-form-deduction {
+        border-top: 3px solid var(--deduction-red);
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+        border-bottom: 1px solid #dee2e6;
+        font-weight: 500;
+    }
+
+    .card-allowances .card-header i,
+    .card-form-allowance .card-header i {
+        color: var(--allowance-green);
+    }
+
+    .card-deductions .card-header i,
+    .card-form-deduction .card-header i {
+        color: var(--deduction-red);
+    }
+
+    /* Table */
+    .table thead th {
+        background: #f8f9fa;
+        font-weight: 600;
+        font-size: 0.9rem;
+        border-bottom: 2px solid #dee2e6;
+        padding: 12px 15px;
+    }
+
+    .table tbody td {
+        padding: 12px 15px;
+        vertical-align: middle;
+    }
+
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    /* Empty State */
+    .empty-icon {
+        font-size: 3rem;
+        color: #dee2e6;
+    }
+
+    /* Tabs */
+    .nav-tabs {
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .nav-tabs .nav-link {
+        color: #6c757d;
+        border: none;
+        border-bottom: 2px solid transparent;
+        font-weight: 500;
+    }
+
+    .nav-tabs .nav-link:hover {
+        color: var(--amalitech-orange);
+        border-color: transparent;
+    }
+
+    .nav-tabs .nav-link.active {
+        color: var(--amalitech-orange);
+        background: transparent;
+        border-color: transparent transparent var(--amalitech-orange);
+        border-bottom-width: 2px;
+    }
+
+    /* Forms */
+    .form-control:focus {
+        border-color: var(--amalitech-orange);
+        box-shadow: 0 0 0 0.25rem rgba(255, 107, 53, 0.15);
+    }
+
+    .input-group-text {
+        background-color: #f8f9fa;
+    }
+
+    /* Buttons */
+    .btn-success {
+        background-color: var(--allowance-green);
+        border-color: var(--allowance-green);
+    }
+
+    .btn-success:hover {
+        background-color: #229954;
+        border-color: #229954;
+    }
+
+    .btn-danger {
+        background-color: var(--deduction-red);
+        border-color: var(--deduction-red);
+    }
+
+    .btn-danger:hover {
+        background-color: #c0392b;
+        border-color: #c0392b;
+    }
+
+    .btn-outline-danger:hover {
+        background-color: #dc3545;
+        border-color: #dc3545;
+    }
+</style>
+{% endblock %}

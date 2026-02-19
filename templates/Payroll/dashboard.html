@@ -1,0 +1,359 @@
+{% extends "Payroll/admin_base.html" %}
+{% load humanize %}
+
+{% block title %}Admin Dashboard - AmaliTech Payroll{% endblock %}
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block content %}
+
+    <!-- Welcome Header -->
+    <div class="mb-4">
+        <h3 class="welcome-heading">Welcome back, {{ request.user.get_full_name|default:request.user.username }}!</h3>
+        <p class="text-muted">Here is your administrative and financial overview.</p>
+    </div>
+
+    <!-- Stat Cards Row -->
+    <div class="row">
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="stat-card-modern stat-card-employees">
+                <div class="stat-card-body">
+                    <div>
+                        <p class="stat-card-title">Total Employees</p>
+                        <h4 class="stat-card-value">{{ total_employees }}</h4>
+                    </div>
+                    <div class="stat-card-icon"><i class="bi bi-people-fill"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="stat-card-modern stat-card-payroll">
+                <div class="stat-card-body">
+                    <div>
+                        <p class="stat-card-title">Latest Monthly Payroll</p>
+                        <h4 class="stat-card-value">GH₵{{ monthly_total|floatformat:2|intcomma }}</h4>
+                    </div>
+                    <div class="stat-card-icon"><i class="bi bi-cash-stack"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-12 mb-4">
+            <div class="stat-card-modern stat-card-leaves">
+                <div class="stat-card-body">
+                    <div>
+                        <p class="stat-card-title">Pending Leave Requests</p>
+                        <h4 class="stat-card-value">{{ pending_leaves_count }}</h4>
+                    </div>
+                    <div class="stat-card-icon"><i class="bi bi-calendar-event"></i></div>
+                </div>
+            </div>
+        </div>
+        <!--HR dashboard stats or menu section -->
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="stat-card-modern stat-card-tax-relief">
+                <div class="stat-card-body">
+                    <div>
+                        <p class="stat-card-title">Tax Relief Requests</p>
+                        <h4 class="stat-card-value">{{ pending_tax_reliefs_count|default:0 }}</h4>
+                        <a href="{% url 'Payroll:hr_tax_relief_dashboard' %}" class="btn btn-sm btn-light mt-2">
+                            <i class="bi bi-shield-check"></i> Review
+                        </a>
+                    </div>
+                    <div class="stat-card-icon"><i class="bi bi-shield-check"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Access Requests Alert -->
+    {% if pending_access_requests_count > 0 %}
+        <div class="alert-modern alert-modern-danger mb-4">
+            <div class="alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div class="alert-content">
+                <h5 class="alert-heading">Action Required: Pending Access Requests</h5>
+                <p>You have <strong>{{ pending_access_requests_count }}</strong> new access request(s) waiting for your
+                    review.</p>
+            </div>
+            <a href="{% url 'Payroll:access_requests' %}" class="btn-review-now">
+                <i class="bi bi-arrow-right-circle-fill me-1"></i> Review Now
+            </a>
+        </div>
+    {% endif %}
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-lg-7 mb-4">
+            <div class="info-card h-100">
+                <h5 class="card-title mb-3"><i class="bi bi-graph-up-arrow me-2"></i>Monthly Payroll Trend</h5>
+                {% if payroll_trend_data %}
+                    <div class="chart-container">
+                        <canvas id="payrollTrendChart"></canvas>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-5 mb-4">
+            <div class="info-card h-100">
+                <h5 class="card-title mb-3"><i class="bi bi-pie-chart-fill me-2"></i>Department Cost Breakdown</h5>
+                {% if department_data %}
+                    <div class="chart-container">
+                        <canvas id="departmentCostChart"></canvas>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity Row -->
+    <div class="row">
+        <div class="col-lg-7 mb-4">
+            <div class="info-card h-100">
+                <h5 class="card-title mb-3"><i class="bi bi-receipt"></i> Recently Generated Payrolls</h5>
+                {% if recent_payrolls %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Period</th>
+                                <th>Net Pay</th>
+                                <th>Action</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for p in recent_payrolls %}
+                                <tr>
+                                    <td><strong>{{ p.employee.full_name }}</strong></td>
+                                    <td>{{ p.month }}/{{ p.year }}</td>
+                                    <td><strong class="text-success">GH₵{{ p.net_pay|floatformat:2|intcomma }}</strong>
+                                    </td>
+                                    <td><a href="{% url 'Payroll:payslip_detail' p.pk %}"
+                                           class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a></td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-5 mb-4">
+            <div class="info-card h-100">
+                <h5 class="card-title mb-3"><i class="bi bi-calendar2-week"></i> Pending Leave Requests</h5>
+                {% if recent_leaves %}
+                    <div class="list-group list-group-flush">
+                        {% for leave in recent_leaves %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <strong>{{ leave.employee.full_name }}</strong><br>
+                                    <small class="text-muted">{{ leave.start_date|date:"M d" }}
+                                        - {{ leave.end_date|date:"M d, Y" }} ({{ leave.total_days }} days)</small>
+                                </div>
+                                <div>
+                                    <a href="{% url 'Payroll:leave_action' leave.pk 'approve' %}"
+                                       class="btn btn-sm btn-outline-success"><i class="bi bi-check-lg"></i></a>
+                                    <a href="{% url 'Payroll:leave_action' leave.pk 'reject' %}"
+                                       class="btn btn-sm btn-outline-danger ms-1"><i class="bi bi-x-lg"></i></a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_css %}
+    <style>
+        .card-title {
+            font-weight: 600;
+            color: #343a40;
+        }
+
+        .chart-container {
+            height: 320px;
+        }
+
+        .welcome-heading {
+            font-weight: 700;
+            color: #343a40;
+        }
+
+        .stat-card-modern {
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+
+        .stat-card-modern:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card-body {
+            padding: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .stat-card-title {
+            margin: 0 0 8px;
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .stat-card-value {
+            margin: 0;
+            font-size: 2.25rem;
+            font-weight: 700;
+        }
+
+        .stat-card-icon {
+            font-size: 4rem;
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0.15;
+            z-index: 1;
+        }
+
+        .stat-card-employees {
+            background: linear-gradient(135deg, #0d6efd, #0b5ed7);
+        }
+
+        .stat-card-payroll {
+            background: linear-gradient(135deg, #198754, #157347);
+        }
+
+        .stat-card-leaves {
+            background: linear-gradient(135deg, #6f42c1, #5a3d9a);
+        }
+
+        .stat-card-tax-relief {
+            background: linear-gradient(135deg, #fd7e14, #dc6502);
+        }
+
+        .alert-modern {
+            background-color: #fff;
+            border-radius: 10px;
+            padding: 20px 25px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .alert-icon {
+            font-size: 2rem;
+            margin-right: 20px;
+            flex-shrink: 0;
+        }
+
+        .alert-content {
+            flex-grow: 1;
+        }
+
+        .alert-heading {
+            margin: 0 0 5px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .alert-content p {
+            margin: 0;
+            color: #6c757d;
+            font-size: 0.95rem;
+        }
+
+        .alert-modern-danger {
+            border-left: 5px solid #dc3545;
+        }
+
+        .alert-modern-danger .alert-icon {
+            color: #dc3545;
+        }
+
+        .alert-modern-danger .alert-heading {
+            color: #b02a37;
+        }
+
+        .btn-review-now {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.25);
+            white-space: nowrap;
+        }
+
+        .btn-review-now:hover {
+            background: linear-gradient(135deg, #c82333 0%, #bd2130 100%);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(220, 53, 69, 0.35);
+        }
+    </style>
+{% endblock %}
+
+{% block extra_js %}
+    {{ block.super }}
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const payrollData = {{ payroll_trend_data|default:'[]'|safe }};
+            if (payrollData.length > 0) {
+                const payrollCtx = document.getElementById('payrollTrendChart');
+                if (payrollCtx) {
+                    new Chart(payrollCtx, {
+                        type: 'line',
+                        data: {
+                            labels: {{ payroll_trend_labels|safe }},
+                            datasets: [{
+                                label: 'Net Payroll',
+                                data: payrollData,
+                                fill: true,
+                                backgroundColor: 'rgba(255, 107, 53, 0.1)',
+                                borderColor: 'rgba(255, 107, 53, 1)',
+                                tension: 0.3,
+                                pointBackgroundColor: 'rgba(255, 107, 53, 1)'
+                            }]
+                        },
+                        options: {responsive: true, maintainAspectRatio: false, scales: {y: {beginAtZero: true}}}
+                    });
+                }
+            }
+
+            const deptData = {{ department_data|default:'[]'|safe }};
+            if (deptData.length > 0) {
+                const deptCtx = document.getElementById('departmentCostChart');
+                if (deptCtx) {
+                    new Chart(deptCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: {{ department_labels|safe }},
+                            datasets: [{
+                                label: 'Cost',
+                                data: deptData,
+                                backgroundColor: ['rgba(255, 107, 53, 0.8)', '#0d6efd', '#198754', '#6f42c1', '#ffc107', '#fd7e14'],
+                                hoverOffset: 4
+                            }]
+                        },
+                        options: {responsive: true, maintainAspectRatio: false}
+                    });
+                }
+            }
+        });
+    </script>
+{% endblock %}

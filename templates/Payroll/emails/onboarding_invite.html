@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to AmaliTech Payroll</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f6fa;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f6fa; padding: 40px 20px;">
+    <tr>
+        <td align="center">
+            <!-- Main Container -->
+            <table width="600" cellpadding="0" cellspacing="0"
+                   style="background-color: #ffffff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+
+                <!-- Header -->
+                <tr>
+                    <td style="background: linear-gradient(135deg, #FF6B35 0%, #e85a2a 100%); padding: 40px 30px; text-align: center;">
+                        <h1 style="margin: 0; color: #ffffff; font-size: 32px; font-weight: bold;">
+                            Welcome to AmaliTech!
+                        </h1>
+                        <p style="margin: 15px 0 0 0; color: #ffffff; font-size: 16px; opacity: 0.95;">
+                            You're invited to join our payroll system
+                        </p>
+                    </td>
+                </tr>
+
+                <!-- Welcome Icon -->
+                <tr>
+                    <td style="padding: 40px 30px 20px; text-align: center;">
+                        <div style="font-size: 64px;">🎊</div>
+                    </td>
+                </tr>
+
+                <!-- Main Content -->
+                <tr>
+                    <td style="padding: 0 40px 40px;">
+                        <h2 style="color: #1a1a1a; font-size: 24px; margin: 0 0 20px; text-align: center;">
+                            Your Account is Ready!
+                        </h2>
+
+                        <p style="color: #555; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
+                            Hello <strong>{{ full_name }}</strong>,
+                        </p>
+
+                        <p style="color: #555; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
+                            Welcome to <strong>AmaliTech</strong>! We're excited to have you on board.
+                            Your employee account has been created and you're invited to set up your
+                            password and complete your profile.
+                        </p>
+
+                        <!-- Department Badge (if provided) -->
+                        {% if department %}
+                        <table width="100%" cellpadding="0" cellspacing="0"
+                               style="background: linear-gradient(135deg, #f0f8ff 0%, #e6f3ff 100%); border: 2px solid #004E89; border-radius: 8px; margin: 25px 0;">
+                            <tr>
+                                <td style="padding: 20px; text-align: center;">
+                                    <p style="margin: 0 0 8px; color: #555; font-size: 14px; font-weight: 500;">
+                                        Department
+                                    </p>
+                                    <p style="margin: 0; color: #004E89; font-size: 20px; font-weight: bold;">
+                                        {{ department }}
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+                        {% endif %}
+
+                        <!-- What Happens Next -->
+                        <table width="100%" cellpadding="0" cellspacing="0"
+                               style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-left: 4px solid #28a745; border-radius: 8px; margin: 25px 0;">
+                            <tr>
+                                <td style="padding: 25px;">
+                                    <p style="margin: 0 0 15px; color: #1a1a1a; font-size: 16px; font-weight: bold;">
+                                        📋 What happens next?
+                                    </p>
+                                    <ol style="margin: 0; padding-left: 20px; color: #555; font-size: 14px; line-height: 1.8;">
+                                        <li>Click the button below to access your account</li>
+                                        <li>Create a secure password</li>
+                                        <li>Complete your profile with Ghana-specific details</li>
+                                        <li>Start accessing your payroll information</li>
+                                    </ol>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Important Notice -->
+                        <table width="100%" cellpadding="0" cellspacing="0"
+                               style="background-color: #fff3cd; border-left: 4px solid #F7931E; border-radius: 8px; margin: 20px 0;">
+                            <tr>
+                                <td style="padding: 20px;">
+                                    <p style="margin: 0 0 10px; color: #1a1a1a; font-size: 14px;">
+                                        <strong>⏰ Time Sensitive:</strong>
+                                    </p>
+                                    <p style="margin: 0; color: #555; font-size: 14px; line-height: 1.6;">
+                                        This invitation link will expire in <strong style="color: #FF6B35;">48 hours</strong>
+                                        for security reasons. Please set up your account as soon as possible.
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- CTA Button -->
+                        <table width="100%" cellpadding="0" cellspacing="0" style="margin: 30px 0;">
+                            <tr>
+                                <td align="center">
+                                    <a href="{{ join_url }}"
+                                       style="display: inline-block; background: linear-gradient(135deg, #28a745 0%, #20c443 100%); color: #ffffff; text-decoration: none; padding: 16px 50px; border-radius: 8px; font-weight: 600; font-size: 16px; box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);">
+                                        ✨ Set Up My Account
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Alternative Link -->
+                        <table width="100%" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td style="text-align: center;">
+                                    <p style="color: #999; font-size: 12px; margin: 0;">
+                                        Button not working? Copy and paste this link into your browser:
+                                    </p>
+                                    <p style="color: #007bff; font-size: 12px; margin: 5px 0; word-break: break-all;">
+                                        {{ join_url }}
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Need Help Section -->
+                        <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 30px;">
+                            <tr>
+                                <td style="text-align: center; padding: 20px; background-color: #f8f9fa; border-radius: 8px;">
+                                    <p style="margin: 0; color: #555; font-size: 14px;">
+                                        <strong>Need Help?</strong><br>
+                                        If you have any questions or didn't expect this invitation,<br>
+                                        please contact the HR department immediately.
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                    <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-top: 1px solid #e0e0e0;">
+                        <p style="margin: 0 0 10px; color: #999; font-size: 12px;">
+                            This is an automated message from AmaliTech Payroll System.
+                        </p>
+                        <p style="margin: 0 0 10px; color: #999; font-size: 12px;">
+                            Please do not reply to this email.
+                        </p>
+                        <p style="margin: 0; color: #999; font-size: 12px;">
+                            &copy; {% now "Y" %} AmaliTech. All rights reserved.
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

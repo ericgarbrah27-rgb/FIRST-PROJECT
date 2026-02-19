@@ -1,0 +1,464 @@
+{% extends "Payroll/admin_base.html" %}
+{% load humanize %}
+
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} Employee - AmaliTech Payroll{% endblock %}
+{% block page_title %}Employee Management{% endblock %}
+
+{% block content %}
+
+    <div class="container-fluid">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body d-flex align-items-center">
+                <div class="form-header-icon me-3">
+                    <i class="bi {% if object %}bi-pencil-square{% else %}bi-person-plus-fill{% endif %}"></i>
+                </div>
+                <div>
+                    <h4 class="mb-0">{% if object %}Edit Employee{% else %}Add New Employee{% endif %}</h4>
+                    <p class="text-muted mb-0">{% if object %}Update information for {{ object.full_name }}{% else %}
+                        Create a new employee profile{% endif %}</p>
+                </div>
+            </div>
+        </div>
+
+        <form method="post" class="employee-form">
+            {% csrf_token %}
+
+            {% if form.errors or allowances_formset.errors or deductions_formset.errors %}
+                <div class="alert alert-danger mb-4">
+                    <h5 class="alert-heading">Please correct the errors below</h5>
+                    <ul class="mb-0">
+                        {% for field, errors in form.errors.items %}{% for error in errors %}
+                            <li>{{ field|title }}: {{ error }}</li>{% endfor %}{% endfor %}
+                        {{ allowances_formset.non_form_errors }}
+                        {{ deductions_formset.non_form_errors }}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <div class="row g-4">
+                <!-- Left Column -->
+                <div class="col-lg-8">
+                    <!-- Core Info Card -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-light"><h5 class="mb-0">Core Information</h5></div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                                    {% if object %}
+                                        <input type="text" class="form-control" value="{{ object.full_name }}" readonly>
+                                        <input type="hidden" name="full_name" value="{{ object.full_name }}">
+                                    {% else %}
+                                        {{ form.full_name }}
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Employee ID</label>
+                                    <input type="text" class="form-control"
+                                           value="{{ object.employee_id|default:'Auto-generated' }}" readonly>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Department</label>
+                                    {{ form.department }}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Position</label>
+                                    {{ form.position }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Employee Details (Read-Only) -->
+                    {% if object %}
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0"><i class="bi bi-shield-check"></i> Employee Details</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <!-- Ghana Details -->
+                                    <div class="col-12">
+                                        <h6 class="text-muted mb-3"><i class="bi bi-file-earmark-text"></i>
+                                            Ghana-Specific Information</h6>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">SSNIT Number</label>
+                                        <p class="mb-0">
+                                            {% if object.ssnit_number %}
+                                                {{ object.ssnit_number }}
+                                            {% else %}
+                                                <span class="text-danger">Not provided</span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">TIN Number</label>
+                                        <p class="mb-0">
+                                            {% if object.tin_number %}
+                                                {{ object.tin_number }}
+                                            {% else %}
+                                                <span class="text-danger">Not provided</span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">Ghana Card</label>
+                                        <p class="mb-0">
+                                            {% if object.ghana_card_number %}
+                                                {{ object.ghana_card_number }}
+                                            {% else %}
+                                                <span class="text-danger">Not provided</span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+
+                                    <!-- Banking & Contact -->
+                                    <div class="col-12 mt-4">
+                                        <h6 class="text-muted mb-3"><i class="bi bi-bank"></i> Banking & Contact</h6>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">Bank Name</label>
+                                        <p class="mb-0">
+                                            {% if object.bank_name %}
+                                                {{ object.bank_name }}
+                                            {% else %}
+                                                <span class="text-danger">Not provided</span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">Account Number</label>
+                                        <p class="mb-0">
+                                            {% if object.bank_account_number %}
+                                                {{ object.get_masked_account }}
+                                            {% else %}
+                                                <span class="text-danger">Not provided</span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label text-muted small">Phone Number</label>
+                                        <p class="mb-0">
+                                            {% if object.phone_number %}
+                                                {{ object.phone_number }}
+                                            {% else %}
+                                                <span class="text-danger">Not provided</span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="alert alert-info mt-3 mb-0">
+                                    <i class="bi bi-info-circle"></i>
+                                    <small>Employees can update these details from their profile page.</small>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Compensation Components -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-light"><h5 class="mb-0">Compensation Components</h5></div>
+                        <div class="card-body">
+                            <h6>Allowances</h6>
+                            {{ allowances_formset.management_form }}
+                            <div id="allowance-forms" class="formset-container">
+                                {% for form in allowances_formset %}
+                                    <div class="formset-row row g-2 mb-2 align-items-center">
+                                        <div class="col"><small class="text-muted d-block mb-1">Allowance
+                                            Type</small>{{ form.allowance_type }}</div>
+                                        <div class="col-md-4"><small
+                                                class="text-muted d-block mb-1">Amount</small>{{ form.amount }}</div>
+                                        <div class="col-auto align-self-end">
+                                            <label for="{{ form.DELETE.id_for_label }}" class="delete-btn-label">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </label>
+                                            {{ form.DELETE }}
+                                        </div>
+                                        {{ form.id }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <button type="button" id="add-allowance" class="btn btn-sm btn-outline-success mt-2"><i
+                                    class="bi bi-plus"></i> Add Allowance
+                            </button>
+                            <hr class="my-4">
+                            <h6>Deductions</h6>
+                            {{ deductions_formset.management_form }}
+                            <div id="deduction-forms" class="formset-container">
+                                {% for form in deductions_formset %}
+                                    <div class="formset-row row g-2 mb-2 align-items-center">
+                                        <div class="col"><small class="text-muted d-block mb-1">Deduction
+                                            Type</small>{{ form.deduction_type }}</div>
+                                        <div class="col-md-4"><small
+                                                class="text-muted d-block mb-1">Amount</small>{{ form.amount }}</div>
+                                        <div class="col-auto align-self-end">
+                                            <label for="{{ form.DELETE.id_for_label }}" class="delete-btn-label">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </label>
+                                            {{ form.DELETE }}
+                                        </div>
+                                        {{ form.id }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <button type="button" id="add-deduction" class="btn btn-sm btn-outline-danger mt-2"><i
+                                    class="bi bi-plus"></i> Add Deduction
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="col-lg-4 d-flex flex-column">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-light"><h5 class="mb-0">Base Salary</h5></div>
+                        <div class="card-body">
+                            <label class="form-label">Basic Monthly Salary <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">GH₵</span>
+                                {{ form.basic_salary }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-light"><h5 class="mb-0">User Account</h5></div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">Linked User</label>
+                                {{ form.user }}
+                                <small class="form-text text-muted">Link to enable system login.</small>
+                            </div>
+
+                            {% if object %}
+                                <div>
+                                    <label class="form-label">Email Address</label>
+                                    {{ form.email }}
+                                    <small class="form-text text-muted">Email from linked user account
+                                        (read-only).</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if object %}
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-header bg-light"><h5 class="mb-0">Salary Preview</h5></div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between"><span>Basic Salary</span><strong
+                                        id="preview-basic">GH₵{{ object.basic_salary|floatformat:2|intcomma }}</strong>
+                                </div>
+                                <div class="d-flex justify-content-between"><span>Allowances</span><strong
+                                        id="preview-allowances"
+                                        class="text-success">+GH₵{{ total_allowances|default:"0.00"|floatformat:2|intcomma }}</strong>
+                                </div>
+                                <div class="d-flex justify-content-between"><span>Deductions</span><strong
+                                        id="preview-deductions"
+                                        class="text-danger">-GH₵{{ total_deductions|default:"0.00"|floatformat:2|intcomma }}</strong>
+                                </div>
+                                <hr>
+                                <div class="d-flex justify-content-between fw-bold fs-5">
+                                    <span>Estimated Net</span><strong id="preview-net"
+                                                                      class="text-primary">GH₵{{ estimated_net|default:"0.00"|floatformat:2|intcomma }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                    <div class="card shadow-sm mt-auto">
+                        <div class="card-body d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">{% if object %}UpdateEmployee{% else %}
+                                Save Employee{% endif %}</button>
+                            <a href="{% url 'Payroll:employees' %}" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Empty forms -->
+    <div id="empty-allowance-form" style="display:none">
+        <div class="formset-row row g-2 mb-2 align-items-center">
+            <div class="col"><small class="text-muted d-block mb-1">Allowance
+                Type</small>{{ allowances_formset.empty_form.allowance_type }}</div>
+            <div class="col-md-4"><small
+                    class="text-muted d-block mb-1">Amount</small>{{ allowances_formset.empty_form.amount }}</div>
+            <div class="col-auto align-self-end"><label for="{{ allowances_formset.empty_form.DELETE.id_for_label }}"
+                                                        class="delete-btn-label"><i
+                    class="bi bi-trash3-fill"></i></label>{{ allowances_formset.empty_form.DELETE }}</div>
+        </div>
+    </div>
+    <div id="empty-deduction-form" style="display:none">
+        <div class="formset-row row g-2 mb-2 align-items-center">
+            <div class="col"><small class="text-muted d-block mb-1">Deduction
+                Type</small>{{ deductions_formset.empty_form.deduction_type }}</div>
+            <div class="col-md-4"><small
+                    class="text-muted d-block mb-1">Amount</small>{{ deductions_formset.empty_form.amount }}</div>
+            <div class="col-auto align-self-end"><label for="{{ deductions_formset.empty_form.DELETE.id_for_label }}"
+                                                        class="delete-btn-label"><i
+                    class="bi bi-trash3-fill"></i></label>{{ deductions_formset.empty_form.DELETE }}</div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_css %}
+    <style>
+        .form-header-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 0.5rem;
+            background: var(--amalitech-orange);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1.5rem;
+        }
+
+        .employee-form select, .employee-form input[type="text"], .employee-form input[type="number"] {
+            display: block;
+            width: 100%;
+            padding: .375rem .75rem;
+            font-size: 1rem;
+            font-weight: 400;
+            line-height: 1.5;
+            color: #212529;
+            background-color: #fff;
+            border: 1px solid #ced4da;
+            border-radius: .375rem;
+            transition: border-color .15s, box-shadow .15s;
+        }
+
+        .employee-form select:focus, .employee-form input:focus {
+            border-color: #ffb399;
+            outline: 0;
+            box-shadow: 0 0 0 0.25rem rgba(255, 107, 53, .25);
+        }
+
+        .employee-form input[readonly] {
+            background-color: #e9ecef;
+        }
+
+        .formset-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .delete-btn-label {
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border: 1px solid #ced4da;
+            color: #6c757d;
+            border-radius: .375rem;
+            transition: all .2s;
+        }
+
+        .delete-btn-label:hover {
+            border-color: #dc3545;
+            background-color: #f8d7da;
+            color: #dc3545;
+        }
+
+        input[type="checkbox"][name$="-DELETE"] {
+            display: none;
+        }
+
+        input[type="checkbox"][name$="-DELETE"]:checked + .delete-btn-label {
+            border-color: #dc3545;
+            background-color: #dc3545;
+            color: #fff;
+        }
+
+        .formset-row.is-deleted {
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+    </style>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const allowanceDefaults = {
+                {% for a in allowance_types %}'{{ a.id }}':'{{ a.default_amount }}',{% endfor %}
+            };
+            const deductionDefaults = {
+                {% for d in deduction_types %}'{{ d.id }}':'{{ d.default_amount }}',{% endfor %}
+            };
+
+            function addFormsetRow(containerId, emptyFormId, prefix) {
+                const container = document.getElementById(containerId);
+                const totalFormsInput = document.querySelector(`#id_${prefix}-TOTAL_FORMS`);
+                if (!totalFormsInput) return;
+                let formIndex = parseInt(totalFormsInput.value);
+                const emptyFormHtml = document.getElementById(emptyFormId).innerHTML.replace(/__prefix__/g, formIndex);
+                const newDiv = document.createElement('div');
+                newDiv.innerHTML = emptyFormHtml;
+                container.appendChild(newDiv.firstElementChild);
+                totalFormsInput.value = formIndex + 1;
+            }
+
+            function calculateSalaryPreview() {
+                const previewCard = document.querySelector('.card.shadow-sm:has(#preview-net)');
+                if (!previewCard) return;
+                let basic = parseFloat(document.querySelector('input[name="basic_salary"]').value) || 0;
+                let allowances = 0;
+                document.querySelectorAll('#allowance-forms .formset-row').forEach(row => {
+                    if (!row.querySelector('input[type="checkbox"]:checked')) {
+                        allowances += parseFloat(row.querySelector('input[name*="amount"]').value) || 0;
+                    }
+                });
+                let deductions = 0;
+                document.querySelectorAll('#deduction-forms .formset-row').forEach(row => {
+                    if (!row.querySelector('input[type="checkbox"]:checked')) {
+                        deductions += parseFloat(row.querySelector('input[name*="amount"]').value) || 0;
+                    }
+                });
+                let net = basic + allowances - deductions;
+                document.getElementById('preview-basic').textContent = `GH₵${basic.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+                document.getElementById('preview-allowances').textContent = `+GH₵${allowances.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+                document.getElementById('preview-deductions').textContent = `-GH₵${deductions.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+                document.getElementById('preview-net').textContent = `GH₵${net.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            }
+
+            // Use event delegation for all dynamic rows
+            document.body.addEventListener('change', function (event) {
+                const target = event.target;
+                // Default amount logic
+                if (target.matches('select[name*="allowance_type"], select[name*="deduction_type"]')) {
+                    const amountInput = target.closest('.formset-row').querySelector('input[name*="amount"]');
+                    const defaults = target.name.includes('allowance') ? allowanceDefaults : deductionDefaults;
+                    if (target.value && (!amountInput.value || amountInput.value === "0.00")) {
+                        amountInput.value = defaults[target.value] || '0.00';
+                    }
+                    calculateSalaryPreview();
+                }
+                // Salary preview update
+                if (target.matches('input[name="basic_salary"], input[name*="amount"], input[type="checkbox"][name*="DELETE"]')) {
+                    calculateSalaryPreview();
+                }
+                // Delete button styling
+                if (target.matches('input[type="checkbox"][name$="-DELETE"]')) {
+                    target.closest('.formset-row').classList.toggle('is-deleted', target.checked);
+                }
+            });
+
+            document.getElementById('add-allowance').addEventListener('click', () => addFormsetRow('allowance-forms', 'empty-allowance-form', '{{ allowances_formset.prefix }}'));
+            document.getElementById('add-deduction').addEventListener('click', () => addFormsetRow('deduction-forms', 'empty-deduction-form', '{{ deductions_formset.prefix }}'));
+
+            // Initial calculation on page load
+            calculateSalaryPreview();
+
+            // Initial styling for delete checkboxes
+            document.querySelectorAll('input[type="checkbox"][name$="-DELETE"]').forEach(checkbox => {
+                checkbox.closest('.formset-row').classList.toggle('is-deleted', checkbox.checked);
+            });
+        });
+    </script>
+{% endblock %}

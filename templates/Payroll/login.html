@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AmaliTech Payroll</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            --primary: #FF6B35;
+            --primary-dark: #e85a2a;
+            --dark: #1a1a1a;
+            --light: #f8f9fa;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            /* Clean gradient background - no animation */
+            background: linear-gradient(135deg, var(--dark) 50%, var(--primary) 100%);
+            min-height: 100vh;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 420px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .login-card {
+            background-color: rgba(255, 255, 255, 0.98);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 0.75rem;
+            box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .login-header {
+            text-align: center;
+            padding: 2.5rem 1.5rem 1.5rem;
+        }
+
+        .logo-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            background-color: var(--primary);
+            color: white;
+            font-size: 2rem;
+            border-radius: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4);
+        }
+
+        .login-header h3 {
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .login-header p {
+            margin: 0.25rem 0 0;
+            color: #6c757d;
+        }
+
+        .login-body {
+            padding: 2rem;
+        }
+
+        .alert {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .input-group-text {
+            background-color: var(--light);
+            border-right: 0;
+        }
+
+        .form-control {
+            border-left: 0;
+        }
+
+        .form-control:focus {
+            border-color: #ced4da;
+            box-shadow: 0 0 0 0.25rem rgba(255, 107, 53, 0.25);
+        }
+
+        .password-toggle {
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            padding: 0.75rem;
+            font-weight: 600;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            border-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+        }
+
+        .btn-primary:disabled {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            opacity: 0.65;
+        }
+
+        .divider-text {
+            font-size: 0.875rem;
+            color: #6c757d;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.875rem;
+        }
+
+        .footer a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .footer a:hover {
+            color: white;
+            text-decoration: underline;
+        }
+
+        .info-box {
+            background-color: rgba(255, 107, 53, 0.1);
+            border-radius: 0.5rem;
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+        }
+
+        .info-box i {
+            color: var(--primary);
+            font-size: 1.5rem;
+        }
+
+        .info-box p {
+            margin-bottom: 0;
+            margin-top: 0.5rem;
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .system-info-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #6c757d;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+        }
+
+        .system-info-link:hover {
+            color: var(--primary);
+            background-color: rgba(255, 107, 53, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="logo-icon"><i class="bi bi-shield-lock-fill"></i></div>
+            <h3>AmaliTech Payroll</h3>
+            <p>Sign in to your account</p>
+        </div>
+
+        <div class="login-body">
+            {% if form.errors %}
+                <div class="alert alert-danger" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <div>Invalid username or password.</div>
+                </div>
+            {% endif %}
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{% if message.tags == 'success' %}success{% else %}danger{% endif %}"
+                         role="alert">
+                        <i class="bi bi-{% if message.tags == 'success' %}check-circle-fill{% else %}info-circle-fill{% endif %}"></i>
+                        <div>{{ message }}</div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post" id="loginForm">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="id_username" class="form-label fw-bold">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person-fill text-muted"></i></span>
+                        <input type="text" name="username" class="form-control" id="id_username"
+                               placeholder="Enter your username" required autofocus>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="id_password" class="form-label fw-bold">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock-fill text-muted"></i></span>
+                        <input type="password" name="password" class="form-control" id="id_password"
+                               placeholder="Enter your password" required>
+                        <span class="input-group-text password-toggle" id="togglePassword"><i
+                                class="bi bi-eye"></i></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 fs-5" id="loginBtn">
+                    Sign In
+                </button>
+
+                <div class="text-center mt-3">
+                    <a href="{% url 'Payroll:password_reset' %}" class="text-decoration-none"
+                       style="color: var(--primary);">Forgot password?</a>
+                </div>
+            </form>
+
+            <!-- New Employee Info Box -->
+            <div class="mt-4 text-center">
+                <div class="info-box">
+                    <i class="bi bi-envelope-fill"></i>
+                    <p>
+                        <strong>New to AmaliTech?</strong><br>
+                        Contact HR to receive your invitation link.
+                    </p>
+                </div>
+            </div>
+
+            <!-- System Info Link -->
+            <div class="text-center mt-3">
+                <a href="{% url 'Payroll:system_info_public' %}" class="system-info-link">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <span>About This System</span>
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="footer">
+        <p class="mb-1">&copy; {% now "Y" %} AmaliTech. All rights reserved.</p>
+        <p class="mb-0 small">
+            Built by <strong>Achegeba Karlson</strong> & <strong>Eric Garbrah</strong>
+        </p>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const togglePassword = document.getElementById('togglePassword');
+        if (togglePassword) {
+            togglePassword.addEventListener('click', function () {
+                const passwordInput = document.getElementById('id_password');
+                const icon = this.querySelector('i');
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                icon.classList.toggle('bi-eye');
+                icon.classList.toggle('bi-eye-slash');
+            });
+        }
+
+        const loginForm = document.getElementById('loginForm');
+        if (loginForm) {
+            loginForm.addEventListener('submit', function () {
+                const loginBtn = document.getElementById('loginBtn');
+                loginBtn.disabled = true;
+                loginBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Signing in...';
+            });
+        }
+    });
+</script>
+
+</body>
+</html>

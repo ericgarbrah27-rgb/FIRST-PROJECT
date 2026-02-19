@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About - AmaliTech Payroll</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a1a 50%, #FF6B35 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <!-- Header -->
+        <div class="card shadow-sm mb-4" style="background: linear-gradient(135deg, #FF6B35 0%, #e85a2a 100%); color: white;">
+            <div class="card-body text-center py-5">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">🏆</div>
+                <h1 class="display-4 fw-bold mb-2">AmaliTech Payroll System</h1>
+                <p class="lead mb-0">Version 1.0.0 | Built: January 2025</p>
+                <p class="mb-0 mt-2"><em>Professional Payroll Management for AmaliTech</em></p>
+            </div>
+        </div>
+
+        <!-- Development Team -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header" style="background-color: #343a40; color: white;">
+                <h4 class="mb-0"><i class="bi bi-people-fill"></i> Development Team</h4>
+            </div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <!-- Developer 1 -->
+                    <div class="col-md-6">
+                        <div class="p-4 border rounded h-100" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+                            <div class="d-flex align-items-center mb-3">
+                                <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #FF6B35, #e85a2a); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold;">AK</div>
+                                <div class="ms-3">
+                                    <h5 class="mb-0">Achegeba Wejigichiga Karlson</h5>
+                                    <p class="text-muted mb-0">Backend & Tax Logic</p>
+                                </div>
+                            </div>
+                            <p class="mb-2"><i class="bi bi-mortarboard-fill text-primary"></i> <strong>Education:</strong><br>
+                                Third Year Computer Engineering Student<br>
+                                Kwame Nkrumah University of Science and Technology (KNUST)</p>
+                            <hr>
+                            <p class="mb-1"><i class="bi bi-telephone-fill text-success"></i> <strong>Phone:</strong> +233 558 816 150</p>
+                            <p class="mb-0"><i class="bi bi-envelope-fill" style="color: #FF6B35;"></i> <strong>Email:</strong>
+                                <a href="mailto:karlsonw.achegeba2004@gmail.com">karlsonw.achegeba2004@gmail.com</a></p>
+                        </div>
+                    </div>
+
+                    <!-- Developer 2 -->
+                    <div class="col-md-6">
+                        <div class="p-4 border rounded h-100" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+                            <div class="d-flex align-items-center mb-3">
+                                <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #0d6efd, #0b5ed7); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold;">EG</div>
+                                <div class="ms-3">
+                                    <h5 class="mb-0">Eric Garbrah</h5>
+                                    <p class="text-muted mb-0">Frontend & UI/UX</p>
+                                </div>
+                            </div>
+                            <p class="mb-2"><i class="bi bi-mortarboard-fill text-primary"></i> <strong>Education:</strong><br>
+                                Third Year Computer Science Student<br>
+                                University of Cape Coast (UCC)</p>
+                            <hr>
+                            <p class="mb-1"><i class="bi bi-telephone-fill text-success"></i> <strong>Phone:</strong> +233 256 280 450</p>
+                            <p class="mb-0"><i class="bi bi-envelope-fill" style="color: #FF6B35;"></i> <strong>Email:</strong>
+                                <a href="mailto:ericgarbrah27@gmail.com">ericgarbrah27@gmail.com</a></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Statistics -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-graph-up-arrow"></i> System Statistics</h4>
+            </div>
+            <div class="card-body">
+                <div class="row text-center g-4">
+                    <div class="col-md-4">
+                        <div class="p-3 border rounded">
+                            <div style="font-size: 2.5rem; color: #FF6B35;">👥</div>
+                            <h2 class="mb-0">{{ total_employees }}</h2>
+                            <p class="text-muted mb-0">Total Employees</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 border rounded">
+                            <div style="font-size: 2.5rem; color: #28a745;">💰</div>
+                            <h2 class="mb-0">{{ total_payrolls }}</h2>
+                            <p class="text-muted mb-0">Payrolls Generated</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 border rounded">
+                            <div style="font-size: 2.5rem; color: #0d6efd;">👤</div>
+                            <h2 class="mb-0">{{ active_users }}</h2>
+                            <p class="text-muted mb-0">Active Users</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-success text-white">
+                        <h4 class="mb-0"><i class="bi bi-check-circle-fill"></i> Core Features</h4>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2"><i class="bi bi-check-lg text-success"></i> <strong>Employee Management</strong> - Complete CRUD operations</li>
+                            <li class="mb-2"><i class="bi bi-check-lg text-success"></i> <strong>Ghana Tax Calculations</strong> - PAYE & SSNIT</li>
+                            <li class="mb-2"><i class="bi bi-check-lg text-success"></i> <strong>Automated Payroll</strong> - Monthly generation</li>
+                            <li class="mb-2"><i class="bi bi-check-lg text-success"></i> <strong>PDF Payslips</strong> - Professional generation</li>
+                            <li class="mb-2"><i class="bi bi-check-lg text-success"></i> <strong>Email Notifications</strong> - Automatic delivery</li>
+                            <li class="mb-2"><i class="bi bi-check-lg text-success"></i> <strong>Leave Management</strong> - Annual & sick leave</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header" style="background-color: #6f42c1; color: white;">
+                        <h4 class="mb-0"><i class="bi bi-star-fill"></i> Advanced Features</h4>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2"><i class="bi bi-star text-warning"></i> <strong>Invite-Based Onboarding</strong> - Secure registration</li>
+                            <li class="mb-2"><i class="bi bi-star text-warning"></i> <strong>Password Security</strong> - Strength validation</li>
+                            <li class="mb-2"><i class="bi bi-star text-warning"></i> <strong>Role-Based Access</strong> - Admin vs Employee</li>
+                            <li class="mb-2"><i class="bi bi-star text-warning"></i> <strong>Ghana-Specific Fields</strong> - SSNIT, TIN, Ghana Card</li>
+                            <li class="mb-2"><i class="bi bi-star text-warning"></i> <strong>Mobile Responsive</strong> - Works on all devices</li>
+                            <li class="mb-2"><i class="bi bi-star text-warning"></i> <strong>Interactive Dashboard</strong> - Real-time statistics</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back to Login -->
+        <div class="text-center mb-4">
+            <a href="{% url 'Payroll:login' %}" class="btn btn-lg btn-light">
+                <i class="bi bi-box-arrow-in-right"></i> Back to Login
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+{% extends "Payroll/admin_base.html" %}
+
+{% block title %}Delete Employee - AmaliTech Payroll{% endblock %}
+{% block page_title %}Delete Employee{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="info-card border-danger">
+            <div class="text-center mb-4">
+                <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size: 4rem;"></i>
+                <h4 class="mt-3 text-danger">Confirm Deletion</h4>
+            </div>
+
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                <strong>Warning:</strong> This action cannot be undone!
+            </div>
+
+            <p class="text-center mb-4">
+                Are you sure you want to delete employee <strong>{{ object.full_name }}</strong>?
+            </p>
+
+            <div class="bg-light p-3 rounded mb-4">
+                <p class="mb-2"><strong>Employee Details:</strong></p>
+                <ul class="mb-0">
+                    <li><strong>Name:</strong> {{ object.full_name }}</li>
+                    <li><strong>Department:</strong> {{ object.department|default:"Not specified" }}</li>
+                    <li><strong>Position:</strong> {{ object.position|default:"Not specified" }}</li>
+                    <li><strong>Salary:</strong> GH₵{{ object.basic_salary|floatformat:2 }}</li>
+                </ul>
+            </div>
+
+            <div class="alert alert-danger">
+                <i class="bi bi-info-circle me-2"></i>
+                <strong>Note:</strong> Deleting this employee will also remove:
+                <ul class="mb-0 mt-2">
+                    <li>All payroll records</li>
+                    <li>Attendance records</li>
+                    <li>Leave requests</li>
+                </ul>
+            </div>
+
+            <form method="post" class="text-center">
+                {% csrf_token %}
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash"></i> Yes, Delete Employee
+                    </button>
+                    <a href="{% url 'Payroll:employees' %}" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

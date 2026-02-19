@@ -1,0 +1,91 @@
+{% extends 'Payroll/employee_base.html' %}
+{% load static %}
+
+{% block title %}Complete Your Profile{% endblock %}
+
+{% block content %}
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow-lg border-0">
+                    <div class="card-header text-white text-center py-4" style="background-color: #28a745;">
+                        <h3><i class="bi bi-clipboard-check-fill"></i> Complete Your Profile</h3>
+                        <p class="mb-0">Please provide your Ghana-specific details for payroll processing</p>
+                    </div>
+                    <div class="card-body p-5">
+                        <form method="post">
+                            {% csrf_token %}
+
+                            <h5 class="mb-3" style="color: #004E89;">
+                                <i class="bi bi-file-earmark-text"></i> Government Identification
+                            </h5>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="bi bi-person-vcard"></i> SSNIT Number
+                                </label>
+                                <input type="text" name="ssnit_number" class="form-control"
+                                       value="{{ employee.ssnit_number|default:'' }}"
+                                       placeholder="e.g., C123456789012">
+                                <small class="text-muted">Social Security and National Insurance Trust Number</small>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="bi bi-file-earmark-ruled"></i> TIN Number
+                                </label>
+                                <input type="text" name="tin_number" class="form-control"
+                                       value="{{ employee.tin_number|default:'' }}"
+                                       placeholder="e.g., P0001234567">
+                                <small class="text-muted">Tax Identification Number</small>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="bi bi-credit-card-2-front"></i> Ghana Card Number
+                                </label>
+                                <input type="text" name="ghana_card_number" class="form-control"
+                                       value="{{ employee.ghana_card_number|default:'' }}"
+                                       placeholder="e.g., GHA-123456789-0">
+                                <small class="text-muted">National Identification Number</small>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <h5 class="mb-3" style="color: #FF6B35;">
+                                <i class="bi bi-bank"></i> Banking Information
+                            </h5>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="bi bi-building"></i> Bank Name
+                                </label>
+                                <input type="text" name="bank_name" class="form-control"
+                                       value="{{ employee.bank_name|default:'' }}"
+                                       placeholder="e.g., Ecobank Ghana">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="bi bi-credit-card"></i> Bank Account Number
+                                </label>
+                                <input type="text" name="bank_account_number" class="form-control"
+                                       value="{{ employee.bank_account_number|default:'' }}"
+                                       placeholder="e.g., 1234567890">
+                            </div>
+
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle"></i> You can update these details later from your profile
+                                settings.
+                            </div>
+
+                            <button type="submit" class="btn btn-success btn-lg w-100">
+                                <i class="bi bi-check-circle-fill"></i> Complete Setup
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

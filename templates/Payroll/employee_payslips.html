@@ -1,0 +1,55 @@
+{% extends "Payroll/employee_base.html" %}
+
+{% block title %}My Payslips - AmaliTech Payroll{% endblock %}
+{% block page_title %}My Payslips{% endblock %}
+
+{% block content %}
+
+<div class="info-card">
+    <h4 class="mb-4"><i class="bi bi-receipt-cutoff"></i> My Payslip History</h4>
+
+    {% if payslips %}
+    <div class="modern-table">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    <th>Gross Pay</th>
+                    <th>Deductions</th>
+                    <th>Net Pay</th>
+                    <th>Date Generated</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payslip in payslips %}
+                <tr>
+                    <td><strong>{{ payslip.month|stringformat:"02d" }}/{{ payslip.year }}</strong></td>
+                    <td>GH₵{{ payslip.gross_pay|floatformat:2 }}</td>
+                    <td class="text-danger">GH₵{{ payslip.total_deductions|floatformat:2 }}</td>
+                    <td><strong class="text-success">GH₵{{ payslip.net_pay|floatformat:2 }}</strong></td>
+                    <td>{{ payslip.date_generated|date:"M d, Y" }}</td>
+                    <td>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <a href="{% url 'Payroll:payslip_detail' payslip.pk %}" class="btn btn-outline-orange">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                            <a href="{% url 'Payroll:payslip_pdf' payslip.pk %}" class="btn btn-outline-danger">
+                                <i class="bi bi-file-pdf"></i> PDF
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-inbox" style="font-size: 4rem; color: #ddd;"></i>
+        <p class="text-muted mt-3">No payslips available yet.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

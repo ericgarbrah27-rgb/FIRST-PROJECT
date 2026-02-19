@@ -1,0 +1,242 @@
+{% extends base_template %}
+{% load humanize %}
+
+{% block title %}Update My Profile - AmaliTech Payroll{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+    <div class="card shadow-sm mb-4">
+        <div class="card-body d-flex align-items-center">
+            <div class="profile-icon me-3">
+                <i class="bi bi-person-circle"></i>
+            </div>
+            <div>
+                <h4 class="mb-0">Update My Profile</h4>
+                <p class="text-muted mb-0">Keep your personal and financial information up to date.</p>
+            </div>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="row g-4">
+            <!-- Left Column -->
+            <div class="col-lg-8">
+                <!-- Personal Info Card -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Personal Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Employee ID</label>
+                                <input type="text" class="form-control" value="{{ employee.employee_id|default:'Not Assigned' }}" readonly>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Full Name</label>
+                                <input type="text" class="form-control" value="{{ employee.full_name }}" readonly>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.ghana_card_number.id_for_label }}" class="form-label">{{ form.ghana_card_number.label }}</label>
+                                {{ form.ghana_card_number }}
+                                {% if form.ghana_card_number.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.ghana_card_number.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.ssnit_number.id_for_label }}" class="form-label">{{ form.ssnit_number.label }} <span class="text-danger">*</span></label>
+                                {{ form.ssnit_number }}
+                                {% if form.ssnit_number.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.ssnit_number.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.tin_number.id_for_label }}" class="form-label">{{ form.tin_number.label }} <span class="text-danger">*</span></label>
+                                {{ form.tin_number }}
+                                {% if form.tin_number.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.tin_number.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <!-- ✅ NEW: Phone Number -->
+                            <div class="col-md-6">
+                                <label for="{{ form.phone_number.id_for_label }}" class="form-label">
+                                    <i class="bi bi-phone"></i> {{ form.phone_number.label }}
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text" style="background-color: #f8f9fa;">+233</span>
+                                    {{ form.phone_number }}
+                                </div>
+                                <small class="text-muted">Enter 9 digits (e.g., 241234567)</small>
+                                {% if form.phone_number.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.phone_number.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Banking Info Card -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Banking Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="bankAlert" class="alert alert-warning small">Please ensure your bank details are accurate to avoid payment delays.</div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.bank_name.id_for_label }}" class="form-label">{{ form.bank_name.label }} <span class="text-danger">*</span></label>
+                                {{ form.bank_name }}
+                                {% if form.bank_name.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.bank_name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.bank_account_number.id_for_label }}" class="form-label">{{ form.bank_account_number.label }} <span class="text-danger">*</span></label>
+                                {{ form.bank_account_number }}
+                                {% if form.bank_account_number.errors %}
+                                    <div class="invalid-feedback d-block">{{ form.bank_account_number.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="col-lg-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Bank Preview</h5>
+                    </div>
+                    <div class="card-body text-center">
+                        <div id="bankPreview" style="display:none;">
+                            <div class="bank-preview-logo mx-auto mb-2" id="previewLogo">
+                                <i class="bi bi-bank2"></i>
+                            </div>
+                            <h6 id="previewBankName">Bank</h6>
+                            <p class="text-muted mb-0">Salary Account</p>
+                        </div>
+                        <div id="bankPreviewPlaceholder" class="text-muted py-4">
+                            <i class="bi bi-image fs-1"></i>
+                            <p class="mt-2">Bank logo will appear here.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary btn-lg">Save Changes</button>
+                    <a href="{% url 'Payroll:dashboard' %}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-icon { width: 50px; height: 50px; border-radius: 0.5rem; background: var(--amalitech-orange); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.5rem; }
+    .profile-form input, .profile-form select { border-radius: .375rem; }
+    .profile-form input[readonly] { background-color: #e9ecef; }
+    .invalid-feedback { font-size: 0.875em; }
+
+    /* Bank Preview Styling */
+    .bank-preview-logo { width: 64px; height: 64px; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; background: #f8f9fa; border: 1px solid #e9ecef; }
+    .bank-preview-logo i { font-size: 2rem; color: #6c757d; }
+    .bank-preview-logo img { max-width: 100%; height: auto; border-radius: 0.5rem; }
+
+    /* Ghana Card visual feedback */
+    .ghana-card-auto { font-family:'Courier New', monospace; letter-spacing:1px; font-weight:600; }
+    .ghana-card-auto.valid { border-color:#198754 !important; }
+    .ghana-card-auto.invalid { border-color:#dc3545 !important; }
+
+    /* Phone number formatting */
+    #id_phone_number { font-family: 'Courier New', monospace; letter-spacing: 1px; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // --- Bank Preview Logic ---
+    const bankDomains={'Access Bank Ghana':'ghana.accessbankplc.com','Agricultural Development Bank (ADB)':'agricbank.com','Absa Bank Ghana':'absa.com.gh','Bank of Africa Ghana':'boaghana.com','Consolidated Bank Ghana':'cbg.com.gh','CalBank':'calbank.net','Ecobank Ghana':'ecobank.com','Fidelity Bank Ghana':'fidelitybank.com.gh','First Atlantic Bank':'firstatlanticbank.com.gh','First National Bank Ghana':'firstnationalbank.com.gh','GCB Bank':'gcbbank.com.gh','Guaranty Trust Bank (GTBank)':'gtbank.com','National Investment Bank (NIB)':'nib-ghana.com','OmniBSIC Bank':'omnibsic.com.gh','Prudential Bank':'prudentialbank.com.gh','Republic Bank Ghana':'republicghana.com','Société Générale Ghana':'societegenerale.com.gh','Stanbic Bank Ghana':'stanbicbank.com.gh','Standard Chartered Bank Ghana':'sc.com','United Bank for Africa (UBA)':'ubaghana.com','Zenith Bank Ghana':'zenithbank.com.gh'};
+    function logoUrl(d){if(!d)return'';return`https://logo.clearbit.com/${d.replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/$/,'')}?size=64`}
+    const bankColors={'Access Bank Ghana':'#FF6B00','Agricultural Development Bank (ADB)':'#006838','Absa Bank Ghana':'#C00000','Bank of Africa Ghana':'#E30613','Consolidated Bank Ghana':'#1E4D8B','CalBank':'#00A651','Ecobank Ghana':'#003DA5','Fidelity Bank Ghana':'#8B0304','First Atlantic Bank':'#009639','First National Bank Ghana':'#FF6B00','GCB Bank':'#D71920','Guaranty Trust Bank (GTBank)':'#FF6600','National Investment Bank (NIB)':'#003DA5','OmniBSIC Bank':'#004B8D','Prudential Bank':'#E2001A','Republic Bank Ghana':'#0066B3','Société Générale Ghana':'#E20714','Stanbic Bank Ghana':'#003DA5','Standard Chartered Bank Ghana':'#007A33','United Bank for Africa (UBA)':'#D71921','Zenith Bank Ghana':'#EB192A'};
+    const bankSelect=document.getElementById('id_bank_name');
+    const accountInput=document.getElementById('id_bank_account_number');
+    const bankAlert=document.getElementById('bankAlert');
+    const preview=document.getElementById('bankPreview'),previewLogo=document.getElementById('previewLogo'),previewBankName=document.getElementById('previewBankName'),previewPlaceholder=document.getElementById('bankPreviewPlaceholder');
+    function updatePreview(){if(!bankSelect||!preview)return;const name=bankSelect.value||'';if(!name){preview.style.display='none';previewPlaceholder.style.display='block';return}preview.style.display='block';previewPlaceholder.style.display='none';previewBankName.textContent=name;const color=bankColors[name]||'#e9ecef',domain=bankDomains[name];if(domain){const img=new Image;img.alt=name,img.referrerPolicy='no-referrer',img.src=logoUrl(domain),img.onload=()=>{previewLogo.style.background='#fff',previewLogo.innerHTML='',previewLogo.appendChild(img)},img.onerror=()=>{previewLogo.style.background=color,previewLogo.innerHTML='<i class="bi bi-bank2"></i>'}}else previewLogo.style.background=color,previewLogo.innerHTML='<i class="bi bi-bank2"></i>'}
+    function updateBankAlertVisibility(){if(!bankAlert)return;const hasBank=bankSelect&&bankSelect.value&&''!==bankSelect.value.trim(),hasAccount=accountInput&&accountInput.value&&''!==accountInput.value.trim();bankAlert.style.display=hasBank&&hasAccount?'none':'block'}
+    if(bankSelect)bankSelect.addEventListener('change',()=>{updatePreview(),updateBankAlertVisibility()});
+    if(accountInput){accountInput.addEventListener('input',updateBankAlertVisibility);accountInput.addEventListener('change',updateBankAlertVisibility)}updatePreview(),updateBankAlertVisibility();
+
+    // --- Ghana Card Auto-Complete Logic ---
+    const ghanaCardInput = document.getElementById('id_ghana_card_number');
+    if (ghanaCardInput) {
+        const formatGhanaCard = (value) => {
+            let digits = (value || '').toUpperCase().replace(/[^0-9]/g, '');
+            if (digits.length > 10) digits = digits.slice(0, 10);
+            if (digits.length === 0) return { formatted: '', digits: 0 };
+            let formatted = 'GHA-';
+            if (digits.length <= 9) { formatted += digits; } else { formatted += digits.slice(0, 9) + '-' + digits.slice(9); }
+            return { formatted, digits: digits.length };
+        };
+        const updateState = (digitsLength) => {
+            if (digitsLength === 10) { ghanaCardInput.classList.add('valid'); ghanaCardInput.classList.remove('invalid'); }
+            else if (digitsLength > 0) { ghanaCardInput.classList.add('invalid'); ghanaCardInput.classList.remove('valid'); }
+            else { ghanaCardInput.classList.remove('valid', 'invalid'); }
+        };
+        const handleInput = function() {
+            const { formatted, digits } = formatGhanaCard(this.value); this.value = formatted; updateState(digits);
+        };
+        ghanaCardInput.addEventListener('input', handleInput);
+        ghanaCardInput.addEventListener('paste', function(e) { e.preventDefault(); const pastedText = (e.clipboardData || window.clipboardData).getData('text'); this.value = pastedText; handleInput.call(this); });
+        ghanaCardInput.addEventListener('keypress', function(e) { if (e.key && !/[0-9]/.test(e.key)) { e.preventDefault(); } });
+        if (ghanaCardInput.value) { handleInput.call(ghanaCardInput); }
+    }
+
+    // --- ✅ NEW: Phone Number Auto-Formatting ---
+    const phoneInput = document.getElementById('id_phone_number');
+    if (phoneInput) {
+        // Remove +233 from the display value if it exists (since we show it separately)
+        let currentValue = phoneInput.value || '';
+        if (currentValue.startsWith('+233')) {
+            phoneInput.value = currentValue.substring(4);
+        } else if (currentValue.startsWith('233')) {
+            phoneInput.value = currentValue.substring(3);
+        } else if (currentValue.startsWith('0')) {
+            phoneInput.value = currentValue.substring(1);
+        }
+
+        // Format as user types (only allow digits, max 9)
+        phoneInput.addEventListener('input', function() {
+            let value = this.value.replace(/\D/g, ''); // Remove non-digits
+            if (value.length > 9) value = value.substring(0, 9); // Limit to 9 digits
+            this.value = value;
+        });
+
+        // Before form submit, add +233 prefix
+        const form = phoneInput.closest('form');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                let value = phoneInput.value.trim();
+                if (value && !value.startsWith('+233')) {
+                    // Remove any existing prefixes
+                    value = value.replace(/^\+?233/, '').replace(/^0/, '');
+                    // Clean and add +233
+                    value = value.replace(/\D/g, '');
+                    if (value.length === 9) {
+                        phoneInput.value = '+233' + value;
+                    }
+                }
+            });
+        }
+    }
+});
+</script>
+{% endblock %}

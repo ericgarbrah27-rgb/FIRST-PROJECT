@@ -1,0 +1,153 @@
+{% extends "Payroll/admin_base.html" %}
+{% load humanize %}
+
+{% block title %}Tax Relief Management - AmaliTech Payroll{% endblock %}
+{% block page_title %}Tax Relief Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Header -->
+    <div class="mb-4">
+        <h4><i class="bi bi-shield-check" style="color: #FF6B35;"></i> Tax Relief Applications</h4>
+        <p class="text-muted">Review pending applications and view recent history.</p>
+    </div>
+
+    <!-- Card 1: Pending Applications -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-hourglass-split text-warning me-2"></i> Pending Review
+            </h5>
+            {% if pending_applications.count > 0 %}
+                <span class="badge bg-warning text-dark rounded-pill">{{ pending_applications.count }}</span>
+            {% endif %}
+        </div>
+        <div class="card-body p-0">
+            {% if pending_applications %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Relief Type</th>
+                            <th>Amount</th>
+                            <th>Submitted</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for app in pending_applications %}
+                        <tr style="vertical-align: middle;">
+                            <td>
+                                <strong>{{ app.employee.full_name }}</strong>
+                                <br><small class="text-muted">{{ app.employee.employee_id }}</small>
+                            </td>
+                            <td>{{ app.relief_type.name }}</td>
+                            <td>
+                                {% if app.relief_type.is_percentage_based %}
+                                    <span class="badge bg-info text-dark">{{ app.relief_type.percentage_rate }}%</span>
+                                {% else %}
+                                    GH₵ {{ app.total_monthly_amount|intcomma }}
+                                {% endif %}
+                            </td>
+                            <td>{{ app.submitted_at|date:"M d, Y" }}</td>
+                            <td class="text-end">
+                                <a href="{% url 'Payroll:hr_review_tax_relief' app.pk %}" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-folder2-open"></i> Review
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                 <i class="bi bi-check2-circle text-success" style="font-size: 3rem;"></i>
+                 <p class="text-muted mt-2">All caught up! No pending applications.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Card 2: Application History -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i> Recent Application History</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if all_applications %}
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Relief Type</th>
+                            <th>Submitted</th>
+                            <th>Status</th>
+                            <th>Reviewed By</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for app in all_applications %}
+                        <tr style="vertical-align: middle;">
+                            <td><strong>{{ app.employee.full_name }}</strong></td>
+                            <td>{{ app.relief_type.name }}</td>
+                            <td>{{ app.submitted_at|date:"M d, Y" }}</td>
+                            <td>
+                                {% if app.status == 'approved' %}
+                                    <span class="badge bg-success">Approved</span>
+                                {% elif app.status == 'rejected' %}
+                                    <span class="badge bg-danger">Rejected</span>
+                                {% else %}
+                                     <span class="badge bg-secondary">{{ app.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ app.reviewed_by.get_full_name|default:"--" }}</td>
+                            <td class="text-end">
+                                <a href="{% url 'Payroll:hr_review_tax_relief' app.pk %}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                 <i class="bi bi-inbox" style="font-size: 3rem; color: #dee2e6;"></i>
+                 <p class="text-muted mt-2">No application history found.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border: 1px solid #e9ecef;
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .card-header {
+        background-color: #fff;
+        border-bottom: 1px solid #e9ecef;
+        padding: 1rem 1.25rem;
+    }
+    .table thead th {
+        font-weight: 500;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #6c757d;
+        border-bottom-width: 1px;
+    }
+    .btn-primary { background-color: #FF6B35; border-color: #FF6B35; }
+    .btn-primary:hover { background-color: #e55a28; border-color: #e55a28; }
+    .btn-outline-secondary { color: #6c757d; border-color: #6c757d; }
+    .btn-outline-secondary:hover { background-color: #6c757d; color: white; }
+</style>
+{% endblock %}

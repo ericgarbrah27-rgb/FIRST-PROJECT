@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f6fa;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f6fa; padding: 40px 20px;">
+    <tr>
+        <td align="center">
+            <table width="600" cellpadding="0" cellspacing="0"
+                   style="background-color: #ffffff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+
+                <!-- Header -->
+                <tr>
+                    <td style="background: linear-gradient(135deg, #FF6B35 0%, #e85a2a 100%); padding: 30px; text-align: center;">
+                        <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: bold;">
+                            AmaliTech Payroll
+                        </h1>
+                        <p style="margin: 10px 0 0 0; color: #ffffff; font-size: 16px;">
+                            Your Payslip is Ready
+                        </p>
+                    </td>
+                </tr>
+
+                <!-- Body -->
+                <tr>
+                    <td style="padding: 40px;">
+                        <p style="margin: 0 0 20px; color: #333; font-size: 16px;">
+                            Hello <strong>{{ employee_name }}</strong>,
+                        </p>
+
+                        <p style="margin: 0 0 30px; color: #555; font-size: 15px; line-height: 1.6;">
+                            Your payslip for <strong>{{ month_name }} {{ year }}</strong> has been generated and is now
+                            available.
+                        </p>
+
+                        <!-- Net Pay Box -->
+                        <table width="100%" cellpadding="0" cellspacing="0"
+                               style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border: 2px solid #FF6B35; border-radius: 8px; margin-bottom: 30px;">
+                            <tr>
+                                <td style="padding: 25px; text-align: center;">
+                                    <p style="margin: 0 0 8px; color: #6c757d; font-size: 14px; font-weight: 600; text-transform: uppercase;">
+                                        Net Pay
+                                    </p>
+                                    <p style="margin: 0; color: #FF6B35; font-size: 32px; font-weight: bold;">
+                                        GH₵ {{ net_pay }}
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Action Buttons -->
+                        <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 30px;">
+                            <tr>
+                                <td align="center">
+                                    <a href="{{ payslip_url }}"
+                                       style="display: inline-block; background: linear-gradient(135deg, #FF6B35 0%, #e85a2a 100%); color: #ffffff; text-decoration: none; padding: 14px 30px; border-radius: 8px; font-weight: 600; font-size: 15px; margin-right: 10px; box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);">
+                                        📄 View Payslip Online
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Info -->
+                        <table width="100%" cellpadding="0" cellspacing="0"
+                               style="background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 6px; margin-bottom: 20px;">
+                            <tr>
+                                <td style="padding: 15px;">
+                                    <p style="margin: 0; color: #856404; font-size: 13px;">
+                                        <strong>📎 PDF Attached:</strong> Your detailed payslip is attached to this email
+                                        for your records.
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <p style="margin: 0; color: #6c757d; font-size: 14px; line-height: 1.6;">
+                            If you have any questions about your payslip, please contact the HR department.
+                        </p>
+                    </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                    <td style="background-color: #f8f9fa; padding: 20px; text-align: center; border-top: 1px solid #e0e0e0;">
+                        <p style="margin: 0 0 5px; color: #999; font-size: 12px;">
+                            This is an automated message from AmaliTech Payroll System
+                        </p>
+                        <p style="margin: 0; color: #999; font-size: 12px;">
+                            &copy; {% now "Y" %} AmaliTech. All rights reserved.
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

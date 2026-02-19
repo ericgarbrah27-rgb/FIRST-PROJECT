@@ -1,0 +1,197 @@
+{% extends "Payroll/employee_base.html" %}
+{% load humanize %}
+
+{% block title %}My Dashboard - AmaliTech Payroll{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+
+{% block content %}
+
+    <div class="container-fluid py-4">
+        <!-- Welcome Section -->
+        <div class="welcome-box mb-4">
+            <div class="d-flex align-items-center">
+                <div class="avatar-circle me-3">
+                    {{ employee.full_name|first|upper }}
+                </div>
+                <div>
+                    <h4 class="mb-1">Welcome, {{ employee.full_name }}</h4>
+                    <p class="text-muted mb-0">{{ employee.position|default:"Employee" }}
+                        • {{ employee.department|default:"General" }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Alert -->
+        {% if profile_completion_percent < 100 %}
+            <div class="alert alert-info mb-4">
+                <strong>Complete your profile ({{ profile_completion_percent }}%)</strong>
+                {% if profile_missing %} - Missing: {{ profile_missing|join:", " }}{% endif %}
+                <a href="{% url 'Payroll:update_profile' %}" class="btn btn-sm btn-primary ms-2">Update Profile</a>
+            </div>
+        {% endif %}
+
+        <!-- Quick Stats -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="stat-card stat-card-orange">
+                    <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+                    <small class="text-muted">Monthly Salary</small>
+                    <h4 class="mb-0">GH₵{{ employee.basic_salary|floatformat:2|intcomma }}</h4>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card stat-card-blue">
+                    <div class="stat-icon"><i class="bi bi-file-earmark-text"></i></div>
+                    <small class="text-muted">Total Payslips</small>
+                    <h4 class="mb-0">{{ my_payrolls|length }}</h4>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card stat-card-green">
+                    <div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
+                    <small class="text-muted">Annual Leave Left</small>
+                    <h4 class="mb-0">{{ annual_leave_balance|default:0 }} days</h4>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card stat-card-purple">
+                    <div class="stat-icon"><i class="bi bi-heart-pulse"></i></div>
+                    <small class="text-muted">Sick Leave Left</small>
+                    <h4 class="mb-0">{{ sick_leave_balance|default:0 }} days</h4>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Row -->
+        <div class="row">
+            <!-- Payroll History (Main column) -->
+            <div class="col-lg-8">
+                <div class="card card-payroll">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div><i class="bi bi-cash-coin me-2"></i><strong>Payroll History</strong></div>
+                        <a href="{% url 'Payroll:employee_payslips' %}" class="view-all-link">View All</a>
+                    </div>
+                    <div class="card-body p-0">
+                        {% if my_payrolls %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr><th>Period</th><th>Gross Pay</th><th>Net Pay</th><th>Date</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    {% for p in my_payrolls %}
+                                    <tr>
+                                        <td><strong>{{ p.month }}/{{ p.year }}</strong></td>
+                                        <td>GH₵{{ p.gross_pay|floatformat:2|intcomma }}</td>
+                                        <td><strong>GH₵{{ p.net_pay|floatformat:2|intcomma }}</strong></td>
+                                        <td><small class="text-muted">{{ p.date_generated|date:"M d, Y" }}</small></td>
+                                        <td><a href="{% url 'Payroll:payslip_detail' p.pk %}" class="btn btn-sm btn-outline-primary">View</a></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-center text-muted py-5">No payroll records available</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Column -->
+            <div class="col-lg-4">
+                <!-- Tax Relief Card -->
+                <div class="card mb-4 card-leaves">
+                    <div class="card-header">
+                        <i class="bi bi-shield-check me-2"></i>
+                        <strong>Tax Relief</strong>
+                    </div>
+                    <div class="card-body text-center">
+                        <p class="text-muted small mb-3">View your active reliefs or apply for new ones to reduce your monthly tax.</p>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'Payroll:tax_relief_status' %}" class="btn btn-primary">My Applications</a>
+                            <a href="{% url 'Payroll:tax_relief_request' %}" class="btn btn-outline-success">Request New Relief</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Leave Requests Card -->
+                <div class="card card-leaves">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div><i class="bi bi-calendar-event me-2"></i><strong>My Leave Requests</strong></div>
+                        <a href="{% url 'Payroll:leave_list' %}" class="view-all-link">View All</a>
+                    </div>
+                    <div class="card-body">
+                        {% if my_leaves %}
+                        {% for leave in my_leaves %}
+                        <div class="leave-box">
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <strong>{{ leave.leave_type|capfirst }}</strong>
+                                <span class="badge {% if leave.status == 'approved' %}bg-success{% elif leave.status == 'rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                    {{ leave.status|capfirst }}
+                                </span>
+                            </div>
+                            <small class="text-muted">{{ leave.start_date|date:"M d" }} - {{ leave.end_date|date:"M d, Y" }}</small>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <p class="text-center text-muted py-4 mb-0">No leave requests</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+
+{% block extra_css %}
+    <style>
+        /* AmaliTech Orange */
+        :root {
+            --amalitech-orange: #FF6B35;
+            --amalitech-blue: #004E89;
+            --stat-blue: #3498db;
+            --stat-green: #27ae60;
+            --stat-purple: #9b59b6;
+        }
+        .welcome-box { background: linear-gradient(135deg, #ffffff 0%, #fff5f0 100%); padding: 20px; border-radius: 8px; border-left: 4px solid var(--amalitech-orange); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); }
+        .avatar-circle { width: 55px; height: 55px; background: linear-gradient(135deg, var(--amalitech-orange) 0%, #e85a2a 100%); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; box-shadow: 0 4px 8px rgba(255, 107, 53, 0.3); }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; border: 1px solid #dee2e6; position: relative; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; }
+        .stat-icon { position: absolute; top: 15px; right: 15px; font-size: 2rem; opacity: 0.15; }
+        .stat-card-orange::before { background: var(--amalitech-orange); }
+        .stat-card-orange .stat-icon { color: var(--amalitech-orange); }
+        .stat-card-orange h4 { color: var(--amalitech-orange); }
+        .stat-card-blue::before { background: var(--stat-blue); }
+        .stat-card-blue .stat-icon { color: var(--stat-blue); }
+        .stat-card-blue h4 { color: var(--stat-blue); }
+        .stat-card-green::before { background: var(--stat-green); }
+        .stat-card-green .stat-icon { color: var(--stat-green); }
+        .stat-card-green h4 { color: var(--stat-green); }
+        .stat-card-purple::before { background: var(--stat-purple); }
+        .stat-card-purple .stat-icon { color: var(--stat-purple); }
+        .stat-card-purple h4 { color: var(--stat-purple); }
+        .stat-card small { display: block; margin-bottom: 8px; font-weight: 500; }
+        .stat-card h4 { font-weight: 600; position: relative; z-index: 1; }
+        .card { border: 1px solid #dee2e6; border-radius: 8px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); margin-bottom: 1.5rem; }
+        .card-payroll { border-top: 3px solid var(--amalitech-blue); }
+        .card-leaves { border-top: 3px solid var(--stat-green); }
+        .card-header { background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%); border-bottom: 1px solid #dee2e6; padding: 15px 20px; font-weight: 500; }
+        .card-payroll .card-header i { color: var(--amalitech-blue); }
+        .card-leaves .card-header i { color: var(--stat-green); }
+        .view-all-link { font-size: 0.875rem; text-decoration: none; color: var(--amalitech-orange); font-weight: 500; }
+        .view-all-link:hover { text-decoration: underline; }
+        .table thead th { background: #f8f9fa; font-weight: 600; font-size: 0.875rem; border-bottom: 2px solid #dee2e6; padding: 12px 15px; }
+        .table tbody td { padding: 12px 15px; vertical-align: middle; }
+        .leave-box { background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%); padding: 12px; border-radius: 6px; margin-bottom: 10px; border-left: 3px solid var(--stat-green); }
+        .leave-box:last-child { margin-bottom: 0; }
+        .btn-primary { background-color: var(--amalitech-orange); border-color: var(--amalitech-orange); }
+        .btn-primary:hover { background-color: #e85a2a; border-color: #e85a2a; }
+        .btn-outline-primary { color: var(--amalitech-orange); border-color: var(--amalitech-orange); }
+        .btn-outline-primary:hover { background-color: var(--amalitech-orange); border-color: var(--amalitech-orange); color: white; }
+        .alert-info { background-color: #e7f3ff; border-color: #b3d9ff; color: #004085; }
+    </style>
+{% endblock %}

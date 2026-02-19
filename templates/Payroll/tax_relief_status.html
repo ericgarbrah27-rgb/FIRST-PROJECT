@@ -1,0 +1,151 @@
+{% extends base_template %}
+{% load humanize %}
+
+{% block title %}My Tax Reliefs - AmaliTech Payroll{% endblock %}
+{% block page_title %}My Tax Reliefs{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h4><i class="bi bi-shield-check"></i> My Tax Reliefs</h4>
+            <p class="text-muted">View your active tax reliefs and application history</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'Payroll:tax_relief_request' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Request New Relief
+            </a>
+        </div>
+    </div>
+
+    <!-- Active Reliefs -->
+    <div class="card mb-4">
+        <div class="card-header" style="background-color: #28a745; color: white;">
+            <h5 class="mb-0"><i class="bi bi-check-circle"></i> My Active Reliefs</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if active_reliefs %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Relief Name</th>
+                            <th>Monthly Amount</th>
+                            <th>Effective From</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for relief in active_reliefs %}
+                        <tr>
+                            <td>
+                                <strong>{{ relief.relief_name }}</strong>
+                            </td>
+                            <td>
+                                {% if relief.is_percentage_based %}
+                                    <span class="text-success">{{ relief.percentage_rate }}% of taxable income</span>
+                                {% else %}
+                                    <span class="text-success">GH₵ {{ relief.monthly_amount|intcomma }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ relief.effective_from|date:"M d, Y" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <p class="text-muted mt-3">You currently have Personal Relief applied automatically.</p>
+                <p class="text-muted">No other active reliefs found.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Application History -->
+    <div class="card">
+        <div class="card-header" style="background-color: #FF6B35; color: white;">
+            <h5 class="mb-0"><i class="bi bi-clock-history"></i> My Application History</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if applications %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Relief Type</th>
+                            <th>Amount Claimed</th>
+                            <th>Submitted</th>
+                            <th>Status</th>
+                            <th>Reviewer Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for app in applications %}
+                        <tr>
+                            <td><strong>{{ app.relief_type.name }}</strong></td>
+                            <td>
+                                {% if app.relief_type.is_percentage_based %}
+                                    {{ app.relief_type.percentage_rate }}%
+                                {% else %}
+                                    GH₵ {{ app.claimed_amount|intcomma }}/month
+                                {% endif %}
+                            </td>
+                            <td>{{ app.submitted_at|date:"M d, Y" }}</td>
+                            <td>
+                                {% if app.status == 'submitted' %}
+                                    <span class="badge bg-warning text-dark">Pending Review</span>
+                                {% elif app.status == 'approved' %}
+                                    <span class="badge bg-success">Approved</span>
+                                {% elif app.status == 'rejected' %}
+                                    <span class="badge bg-danger">Rejected</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ app.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <em class="text-muted">{{ app.reviewer_notes|default:"No notes" }}</em>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <p class="text-muted">You have not submitted any tax relief applications yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.table thead th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+.btn-primary {
+    background-color: #FF6B35;
+    border-color: #FF6B35;
+}
+
+.btn-primary:hover {
+    background-color: #e55a28;
+    border-color: #e55a28;
+}
+</style>
+{% endblock %}

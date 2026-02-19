@@ -1,0 +1,413 @@
+{% extends base_template %}
+
+{% block title %}Request Leave - AmaliTech Payroll{% endblock %}
+{% block page_title %}Request Leave{% endblock %}
+
+{% block content %}
+
+<div class="container py-4" style="max-width: 700px;">
+    <!-- Page Header -->
+    <div class="page-header mb-4">
+        <div class="d-flex align-items-center">
+            <div class="header-icon me-3">
+                <i class="bi bi-calendar-plus"></i>
+            </div>
+            <div>
+                <h4 class="mb-1">Request Leave</h4>
+                <p class="text-muted mb-0">Submit a new leave request for approval</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leave Balance Info (for employees only) -->
+    {% if not request.user.is_staff and employee %}
+    <div class="row mb-4">
+        <div class="col-md-6 mb-3 mb-md-0">
+            <div class="balance-card balance-card-annual">
+                <div class="balance-icon">
+                    <i class="bi bi-calendar-check"></i>
+                </div>
+                <small class="text-muted d-block mb-1">Annual Leave</small>
+                <h4 class="mb-0" id="annualBal" data-balance="{{ annual_left|default:0 }}">
+                    {{ annual_left|default:0 }} days
+                </h4>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="balance-card balance-card-sick">
+                <div class="balance-icon">
+                    <i class="bi bi-heart-pulse"></i>
+                </div>
+                <small class="text-muted d-block mb-1">Sick Leave</small>
+                <h4 class="mb-0" id="sickBal" data-balance="{{ sick_left|default:0 }}">
+                    {{ sick_left|default:0 }} days
+                </h4>
+            </div>
+        </div>
+    </div>
+
+    <!-- Balance Hint Alert -->
+    <div id="balanceHintContainer" style="display: none;">
+        <div class="alert" id="balanceHint"></div>
+    </div>
+    {% endif %}
+
+    <!-- Leave Request Form -->
+    <div class="card form-card">
+        <div class="card-header">
+            <i class="bi bi-pencil-square me-2"></i>
+            <strong>Leave Request Details</strong>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="mb-4">
+                    <label for="id_leave_type" class="form-label">
+                        <i class="bi bi-tag text-muted me-1"></i>
+                        Leave Type <span class="text-danger">*</span>
+                    </label>
+                    {{ form.leave_type }}
+                    {% if form.leave_type.errors %}
+                        <div class="text-danger small mt-1">
+                            <i class="bi bi-exclamation-circle me-1"></i>{{ form.leave_type.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <label for="id_start_date" class="form-label">
+                            <i class="bi bi-calendar-event text-muted me-1"></i>
+                            Start Date <span class="text-danger">*</span>
+                        </label>
+                        {{ form.start_date }}
+                        {% if form.start_date.errors %}
+                            <div class="text-danger small mt-1">
+                                <i class="bi bi-exclamation-circle me-1"></i>{{ form.start_date.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <label for="id_end_date" class="form-label">
+                            <i class="bi bi-calendar-check text-muted me-1"></i>
+                            End Date <span class="text-danger">*</span>
+                        </label>
+                        {{ form.end_date }}
+                        {% if form.end_date.errors %}
+                            <div class="text-danger small mt-1">
+                                <i class="bi bi-exclamation-circle me-1"></i>{{ form.end_date.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="id_reason" class="form-label">
+                        <i class="bi bi-chat-left-text text-muted me-1"></i>
+                        Reason <span class="text-danger">*</span>
+                    </label>
+                    {{ form.reason }}
+                    <small class="text-muted">Briefly explain the reason for your leave request</small>
+                    {% if form.reason.errors %}
+                        <div class="text-danger small mt-1">
+                            <i class="bi bi-exclamation-circle me-1"></i>{{ form.reason.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-2"></i>Submit Request
+                    </button>
+                    <a href="{% url 'Payroll:leave_list' %}" class="btn btn-secondary">
+                        <i class="bi bi-x-circle me-2"></i>Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Colors */
+    :root {
+        --amalitech-orange: #FF6B35;
+        --amalitech-blue: #004E89;
+        --annual-green: #27ae60;
+        --sick-purple: #9b59b6;
+    }
+
+    /* Page Header */
+    .page-header {
+        background: linear-gradient(135deg, #ffffff 0%, #fff5f0 100%);
+        padding: 20px;
+        border-radius: 8px;
+        border-left: 4px solid var(--amalitech-orange);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .header-icon {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, var(--amalitech-orange) 0%, #e85a2a 100%);
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        box-shadow: 0 4px 8px rgba(255, 107, 53, 0.3);
+    }
+
+    /* Balance Cards */
+    .balance-card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .balance-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .balance-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+    }
+
+    .balance-icon {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        font-size: 2rem;
+        opacity: 0.15;
+    }
+
+    .balance-card-annual::before {
+        background: var(--annual-green);
+    }
+    .balance-card-annual .balance-icon {
+        color: var(--annual-green);
+    }
+    .balance-card-annual h4 {
+        color: var(--annual-green);
+        font-weight: 600;
+    }
+
+    .balance-card-sick::before {
+        background: var(--sick-purple);
+    }
+    .balance-card-sick .balance-icon {
+        color: var(--sick-purple);
+    }
+    .balance-card-sick h4 {
+        color: var(--sick-purple);
+        font-weight: 600;
+    }
+
+    .balance-card small {
+        font-weight: 500;
+    }
+
+    /* Form Card */
+    .form-card {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        border-top: 3px solid var(--amalitech-blue);
+    }
+
+    .form-card .card-header {
+        background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+        border-bottom: 1px solid #dee2e6;
+        padding: 15px 20px;
+        font-weight: 500;
+    }
+
+    .form-card .card-header i {
+        color: var(--amalitech-blue);
+    }
+
+    /* Form styling */
+    .form-control, .form-select {
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        padding: 10px 12px;
+        transition: all 0.2s;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--amalitech-orange);
+        box-shadow: 0 0 0 0.25rem rgba(255, 107, 53, 0.15);
+    }
+
+    textarea.form-control {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .form-label {
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+        color: #495057;
+    }
+
+    /* Buttons */
+    .btn-primary {
+        background: linear-gradient(135deg, var(--amalitech-orange) 0%, #e85a2a 100%);
+        border: none;
+        padding: 10px 20px;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(135deg, #e85a2a 0%, #d04d1f 100%);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(255, 107, 53, 0.3);
+    }
+
+    .btn-secondary {
+        background-color: #6c757d;
+        border: none;
+        padding: 10px 20px;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+    .btn-secondary:hover {
+        background-color: #5a6268;
+        transform: translateY(-1px);
+    }
+
+    /* Alerts */
+    .alert {
+        border-radius: 6px;
+        border-left-width: 4px;
+    }
+
+    .alert-info {
+        background-color: #e7f3ff;
+        border-color: #b3d9ff;
+        color: #004085;
+    }
+
+    /* Balance hint */
+    #balanceHint {
+        font-weight: 500;
+        margin-bottom: 1rem;
+    }
+
+    .text-danger {
+        color: #dc3545 !important;
+    }
+
+    .text-primary {
+        color: var(--amalitech-blue) !important;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const leaveType = document.getElementById('id_leave_type');
+    const startDate = document.getElementById('id_start_date');
+    const endDate = document.getElementById('id_end_date');
+    const annualBadge = document.getElementById('annualBal');
+    const sickBadge = document.getElementById('sickBal');
+    const balanceHint = document.getElementById('balanceHint');
+    const balanceHintContainer = document.getElementById('balanceHintContainer');
+
+    if (!annualBadge || !sickBadge) return;
+
+    function getBalance(el) {
+        if (!el) return 0;
+        const balance = el.dataset.balance;
+        return parseInt(balance) || 0;
+    }
+
+    function calculateDays(start, end) {
+        if (!start || !end) return 0;
+        const startParts = start.split('-');
+        const endParts = end.split('-');
+        if (startParts.length !== 3 || endParts.length !== 3) return 0;
+
+        const startDate = new Date(startParts[0], startParts[1] - 1, startParts[2]);
+        const endDate = new Date(endParts[0], endParts[1] - 1, endParts[2]);
+
+        const diff = endDate.getTime() - startDate.getTime();
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24)) + 1;
+        return days > 0 ? days : 0;
+    }
+
+    function updateBalance() {
+        const baseAnnual = getBalance(annualBadge);
+        const baseSick = getBalance(sickBadge);
+
+        annualBadge.textContent = baseAnnual + ' days';
+        sickBadge.textContent = baseSick + ' days';
+
+        if (balanceHint) {
+            balanceHint.textContent = '';
+            balanceHint.className = 'alert';
+        }
+        if (balanceHintContainer) {
+            balanceHintContainer.style.display = 'none';
+        }
+
+        const requested = calculateDays(startDate?.value, endDate?.value);
+        if (!requested) return;
+
+        const type = leaveType?.value?.toLowerCase() || '';
+        let message = '';
+        let isValid = true;
+
+        if (type.includes('annual')) {
+            const remaining = baseAnnual - requested;
+            annualBadge.textContent = Math.max(remaining, 0) + ' days';
+            isValid = remaining >= 0;
+            message = isValid
+                ? `✓ After this ${requested}-day request, you will have ${remaining} annual days left.`
+                : `⚠ You only have ${baseAnnual} annual days but requesting ${requested} days.`;
+        } else if (type.includes('sick')) {
+            const remaining = baseSick - requested;
+            sickBadge.textContent = Math.max(remaining, 0) + ' days';
+            isValid = remaining >= 0;
+            message = isValid
+                ? `✓ After this ${requested}-day request, you will have ${remaining} sick days left.`
+                : `⚠ You only have ${baseSick} sick days but requesting ${requested} days.`;
+        } else {
+            message = `📅 Requesting ${requested} day(s) of leave.`;
+        }
+
+        if (balanceHint && message) {
+            balanceHint.textContent = message;
+            balanceHint.className = 'alert ' + (isValid ? 'alert-success' : 'alert-danger');
+        }
+        if (balanceHintContainer) {
+            balanceHintContainer.style.display = message ? 'block' : 'none';
+        }
+    }
+
+    if (leaveType) leaveType.addEventListener('change', updateBalance);
+    if (startDate) startDate.addEventListener('change', updateBalance);
+    if (endDate) endDate.addEventListener('change', updateBalance);
+
+    updateBalance();
+});
+</script>
+{% endblock %}

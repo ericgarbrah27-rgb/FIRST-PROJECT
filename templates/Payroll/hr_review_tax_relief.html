@@ -1,0 +1,165 @@
+{% extends "Payroll/admin_base.html" %}
+{% load humanize %}
+
+{% block title %}Review Tax Relief - AmaliTech Payroll{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Header -->
+    <div class="mb-4">
+        <h4><i class="bi bi-file-earmark-text"></i> Review Tax Relief Application</h4>
+        <p class="text-muted">{{ application.employee.full_name }} - {{ application.relief_type.name }}</p>
+    </div>
+
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Application Details -->
+            <div class="card mb-4">
+                <div class="card-header" style="background-color: #FF6B35; color: white;">
+                    <h5 class="mb-0">Application Details</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="30%">Employee:</th>
+                            <td>{{ application.employee.full_name }} ({{ application.employee.employee_id }})</td>
+                        </tr>
+                        <tr>
+                            <th>Department:</th>
+                            <td>{{ application.employee.department|default:"Not specified" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Relief Type:</th>
+                            <td><strong>{{ application.relief_type.name }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Description:</th>
+                            <td class="text-muted">{{ application.relief_type.description }}</td>
+                        </tr>
+                        <tr>
+                            <th>Amount Claimed:</th>
+                            <td>
+                                {% if application.relief_type.is_percentage_based %}
+                                    <strong class="text-success">{{ application.relief_type.percentage_rate }}% of Taxable Income</strong>
+                                {% else %}
+                                    <strong class="text-success">GH₵ {{ application.claimed_amount|intcomma }}/month</strong>
+                                    {% if application.quantity > 1 %}
+                                        <br><small class="text-muted">Quantity: {{ application.quantity }} = Total: GH₵ {{ application.total_monthly_amount|intcomma }}/month</small>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Effective From:</th>
+                            <td>{{ application.effective_from|date:"F d, Y" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Submitted:</th>
+                            <td>{{ application.submitted_at|date:"F d, Y g:i A" }} ({{ application.submitted_at|timesince }} ago)</td>
+                        </tr>
+                        {% if application.applicant_notes %}
+                        <tr>
+                            <th>Employee Notes:</th>
+                            <td><em>"{{ application.applicant_notes }}"</em></td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+
+            <!-- Supporting Documents -->
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">Supporting Documents ({{ application.documents.count }})</h5>
+                </div>
+                <div class="card-body">
+                    {% if application.documents.all %}
+                    <table class="table">
+                        <tbody>
+                            {% for doc in application.documents.all %}
+                            <tr>
+                                <td>{{ doc.get_document_type_display }}</td>
+                                <td>{{ doc.file_name }} ({{ doc.file_size_mb }} MB)</td>
+                                <td>
+                                    <a href="{{ doc.file.url }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                        <i class="bi bi-download"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <p class="text-muted">No documents uploaded.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Decision Form -->
+            {% if application.status == 'submitted' %}
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">Review Decision</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Reviewer Notes (Optional)</label>
+                            <textarea name="reviewer_notes" class="form-control" rows="3" placeholder="Add any notes..."></textarea>
+                        </div>
+                        <button type="submit" name="action" value="approve" class="btn btn-success" onclick="return confirm('Approve this tax relief?')">
+                            <i class="bi bi-check-circle"></i> Approve
+                        </button>
+                        <button type="submit" name="action" value="reject" class="btn btn-danger" onclick="return confirm('Reject this tax relief?')">
+                            <i class="bi bi-x-circle"></i> Reject
+                        </button>
+                        <a href="{% url 'Payroll:hr_tax_relief_dashboard' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Back
+                        </a>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <!-- Already Reviewed -->
+            <div class="card">
+                <div class="card-header {% if application.status == 'approved' %}bg-success{% else %}bg-danger{% endif %} text-white">
+                    <h5 class="mb-0">Application {{ application.get_status_display }}</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Reviewed By:</strong> {{ application.reviewed_by.get_full_name|default:application.reviewed_by.username }}</p>
+                    <p><strong>Notes:</strong> <em>"{{ application.reviewer_notes|default:'No notes' }}"</em></p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Required Documents Checklist -->
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">GRA Requirements</h6>
+                </div>
+                <div class="card-body">
+                    <p class="fw-bold">Required Documents:</p>
+                    <ul>
+                        {% for doc in application.relief_type.get_required_documents_list %}
+                        <li>{{ doc }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card { border: none; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.table th { font-weight: 600; width: 30%; }
+.btn-success { background-color: #28a745; border-color: #28a745; }
+.btn-danger { background-color: #dc3545; border-color: #dc3545; }
+</style>
+{% endblock %}

@@ -1,0 +1,328 @@
+{% extends base_template %}
+{% load humanize %}
+
+{% block title %}Request Tax Relief - AmaliTech Payroll{% endblock %}
+{% block page_title %}Request Tax Relief{% endblock %}
+
+{% block content %}
+    <div class="container-fluid py-4">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header" style="background-color: #FF6B35; color: white;">
+                        <h5 class="mb-0"><i class="bi bi-file-earmark-text"></i> Request Tax Relief</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" enctype="multipart/form-data" id="reliefForm">
+                            {% csrf_token %}
+
+                            <!-- Relief Type Selection -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">1. Select Relief Type *</label>
+                                <select name="relief_type" class="form-select" id="reliefType" required>
+                                    <option value="">-- Select Relief Type --</option>
+                                    {% for relief in relief_types %}
+                                        <option value="{{ relief.pk }}"
+                                                data-max-amount="{{ relief.max_monthly_amount }}"
+                                                data-max-qty="{{ relief.max_quantity }}"
+                                                data-docs="{{ relief.required_documents|linebreaksbr }}"
+                                                data-description="{{ relief.description }}"
+                                                data-is-percentage="{{ relief.is_percentage_based|yesno:'true,false' }}"
+                                                data-requires-gra="{{ relief.requires_gra_approval|yesno:'true,false' }}">
+                                            {{ relief.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div id="form-fields" style="display: none;">
+                                <!-- Dynamic Info Section -->
+                                <div id="reliefDescription" class="alert alert-info"></div>
+                                <div id="graNotice" class="alert alert-warning" style="display:none;">
+                                    <strong>⚠️ GRA Pre-Approval Required:</strong> This relief requires pre-approval from Ghana Revenue Authority.
+                                </div>
+
+                                <hr>
+                                <label class="form-label fw-bold">2. Enter Details *</label>
+
+                                <!-- Amount & Quantity -->
+                                <div class="row mb-3" id="amountSection">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Monthly Amount Claimed</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">GH₵</span>
+                                            <input type="number" name="claimed_amount" class="form-control" step="0.01"
+                                                   id="claimedAmount" required>
+                                        </div>
+                                        <small class="text-muted">Max: <span id="maxAmount">--</span></small>
+                                    </div>
+                                    <div class="col-md-6" id="quantitySection" style="display:none;">
+                                        <label class="form-label">Quantity</label>
+                                        <input type="number" name="quantity" class="form-control" min="1" id="quantity"
+                                               value="1">
+                                        <small class="text-muted">Max: <span id="maxQty">1</span></small>
+                                    </div>
+                                </div>
+                                <div id="percentageNotice" class="alert alert-secondary" style="display:none;"></div>
+
+                                <!-- Effective Date -->
+                                <div class="mb-4">
+                                    <label for="effective_from" class="form-label">Effective From</label>
+                                    <input type="date" name="effective_from" id="effective_from" class="form-control"
+                                           value="{{ today|date:'Y-m-d' }}" required>
+                                </div>
+
+                                <hr>
+                                <label class="form-label fw-bold">3. Upload & Categorize Documents *</label>
+
+                                <!-- File Upload Button -->
+                                <div class="mb-3">
+                                    <div class="required-docs-list mb-2">
+                                        <strong>Required:</strong>
+                                        <span id="requiredDocsText" class="text-muted"></span>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('fileSelector').click()">
+                                        <i class="bi bi-upload"></i> Select Files
+                                    </button>
+                                    <input type="file" id="fileSelector" multiple accept=".pdf,.jpg,.jpeg,.png" style="display: none;">
+                                </div>
+
+                                <!-- File Preview Area -->
+                                <div id="filePreviewContainer"></div>
+
+                                <!-- Hidden file inputs container -->
+                                <div id="hiddenFilesContainer"></div>
+
+                                <hr>
+                                <label class="form-label fw-bold">4. Additional Information (Optional)</label>
+                                <textarea name="notes" class="form-control" rows="3"
+                                          placeholder="Any details to support your application..."></textarea>
+
+                                <!-- Submit Button -->
+                                <div class="d-grid gap-2 mt-4">
+                                    <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                                        <i class="bi bi-send"></i> Submit Application
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .file-preview-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+        }
+
+        .file-preview-item .file-info {
+            flex-grow: 1;
+        }
+
+        .file-preview-item .file-name {
+            font-weight: 500;
+            display: block;
+        }
+
+        .file-preview-item .file-size {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+
+        .file-preview-item .doc-type-select {
+            width: 220px;
+            margin: 0 10px;
+        }
+    </style>
+
+    <script>
+        let selectedFiles = [];
+        let requiredDocsOptions = [];
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const reliefTypeSelect = document.getElementById('reliefType');
+            const formFields = document.getElementById('form-fields');
+            const fileSelector = document.getElementById('fileSelector');
+
+            reliefTypeSelect.addEventListener('change', function () {
+                const selectedOption = this.options[this.selectedIndex];
+
+                // Reset
+                selectedFiles = [];
+                requiredDocsOptions = [];
+                formFields.style.display = 'none';
+                renderFiles();
+
+                if (!selectedOption.value) return;
+
+                formFields.style.display = 'block';
+
+                // Set description
+                document.getElementById('reliefDescription').textContent = selectedOption.dataset.description;
+
+                // GRA notice
+                const requiresGra = selectedOption.dataset.requiresGra === 'true';
+                document.getElementById('graNotice').style.display = requiresGra ? 'block' : 'none';
+
+                // Handle percentage-based relief
+                const isPercentage = selectedOption.dataset.isPercentage === 'true';
+                if (isPercentage) {
+                    document.getElementById('amountSection').style.display = 'none';
+                    document.getElementById('percentageNotice').style.display = 'block';
+                    document.getElementById('percentageNotice').textContent = 'This relief is calculated as 25% of your taxable income. No amount entry needed.';
+                    document.getElementById('claimedAmount').required = false;
+                    document.getElementById('claimedAmount').value = '0.01';
+                } else {
+                    document.getElementById('amountSection').style.display = 'flex';
+                    document.getElementById('percentageNotice').style.display = 'none';
+                    document.getElementById('claimedAmount').required = true;
+                    document.getElementById('maxAmount').textContent = `GH₵${selectedOption.dataset.maxAmount}`;
+                }
+
+                // Handle quantity
+                const maxQty = parseInt(selectedOption.dataset.maxQty, 10);
+                document.getElementById('quantitySection').style.display = maxQty > 1 ? 'block' : 'none';
+                if (maxQty > 1) {
+                    document.getElementById('maxQty').textContent = maxQty;
+                    document.getElementById('quantity').max = maxQty;
+                }
+
+                // Parse required documents
+                const docs = selectedOption.dataset.docs.split('<br>').filter(d => d.trim() !== '');
+                document.getElementById('requiredDocsText').textContent = docs.join(', ');
+                requiredDocsOptions = docs.map(doc => doc.trim());
+            });
+
+            // File selection handler
+            fileSelector.addEventListener('change', function(e) {
+                for (let file of e.target.files) {
+                    selectedFiles.push({
+                        file: file,
+                        category: '',
+                        id: Date.now() + Math.random()
+                    });
+                }
+                renderFiles();
+                e.target.value = ''; // Reset for next selection
+            });
+
+            // Form submission validation
+            document.getElementById('reliefForm').addEventListener('submit', function(e) {
+                if (selectedFiles.length === 0) {
+                    e.preventDefault();
+                    alert('Please upload at least one document.');
+                    return false;
+                }
+
+                // Check if all files are categorized
+                const uncategorized = selectedFiles.filter(f => !f.category);
+                if (uncategorized.length > 0) {
+                    e.preventDefault();
+                    alert('Please categorize all uploaded documents.');
+                    return false;
+                }
+            });
+        });
+
+        function renderFiles() {
+            const container = document.getElementById('filePreviewContainer');
+            const hiddenContainer = document.getElementById('hiddenFilesContainer');
+
+            container.innerHTML = '';
+            hiddenContainer.innerHTML = '';
+
+            if (selectedFiles.length === 0) {
+                container.innerHTML = '<p class="text-muted">No files selected yet.</p>';
+                return;
+            }
+
+            selectedFiles.forEach((fileData, index) => {
+                // Create preview item
+                const item = document.createElement('div');
+                item.className = 'file-preview-item';
+
+                const fileInfo = document.createElement('div');
+                fileInfo.className = 'file-info';
+                fileInfo.innerHTML = `
+                    <span class="file-name">${fileData.file.name}</span>
+                    <span class="file-size">${(fileData.file.size / 1024).toFixed(2)} KB</span>
+                `;
+
+                const select = document.createElement('select');
+                select.className = 'form-select form-select-sm doc-type-select';
+                select.required = true;
+
+                let optionsHTML = '<option value="">-- Select Category --</option>';
+                requiredDocsOptions.forEach(doc => {
+                    const value = doc.toLowerCase().replace(/ /g, '_');
+                    optionsHTML += `<option value="${value}">${doc}</option>`;
+                });
+                optionsHTML += '<option value="other">Other Document</option>';
+                select.innerHTML = optionsHTML;
+                select.value = fileData.category;
+
+                select.onchange = function() {
+                    selectedFiles[index].category = this.value;
+                    updateHiddenInputs();
+                };
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn btn-sm btn-outline-danger';
+                removeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+                removeBtn.onclick = function() {
+                    selectedFiles.splice(index, 1);
+                    renderFiles();
+                };
+
+                item.appendChild(fileInfo);
+                item.appendChild(select);
+                item.appendChild(removeBtn);
+                container.appendChild(item);
+            });
+
+            updateHiddenInputs();
+        }
+
+        function updateHiddenInputs() {
+            const hiddenContainer = document.getElementById('hiddenFilesContainer');
+            hiddenContainer.innerHTML = '';
+
+            // Create DataTransfer to hold files
+            const dt = new DataTransfer();
+
+            selectedFiles.forEach((fileData, index) => {
+                dt.items.add(fileData.file);
+
+                // Create hidden input for document type
+                const typeInput = document.createElement('input');
+                typeInput.type = 'hidden';
+                typeInput.name = 'document_type';
+                typeInput.value = fileData.category;
+                hiddenContainer.appendChild(typeInput);
+            });
+
+            // Create or update the file input
+            let fileInput = document.getElementById('documentsInput');
+            if (!fileInput) {
+                fileInput = document.createElement('input');
+                fileInput.type = 'file';
+                fileInput.id = 'documentsInput';
+                fileInput.name = 'documents';
+                fileInput.multiple = true;
+                fileInput.style.display = 'none';
+                hiddenContainer.appendChild(fileInput);
+            }
+
+            fileInput.files = dt.files;
+        }
+    </script>
+{% endblock %}

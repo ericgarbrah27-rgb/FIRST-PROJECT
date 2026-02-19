@@ -1,0 +1,635 @@
+{% extends base_template %}
+{% load humanize %}
+{% load payroll_extras %}
+
+{% block title %}Payslip - {{ payslip.employee.full_name }}{% endblock %}
+{% block page_title %}Payslip Details{% endblock %}
+
+{% block content %}
+<div class="payslip-container">
+    <!-- Action Buttons -->
+    <div class="payslip-actions no-print">
+        <a href="{% url 'Payroll:payslip_pdf' payslip.pk %}" class="btn btn-danger">
+            <i class="bi bi-file-pdf"></i> Download PDF
+        </a>
+        <button onclick="window.print();" class="btn btn-primary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+        {% if request.user.is_staff %}
+            <a href="{% url 'Payroll:payrolls' %}" class="btn btn-secondary">Back to Payrolls</a>
+        {% else %}
+            <a href="{% url 'Payroll:employee_payslips' %}" class="btn btn-secondary">Back to Payslips</a>
+        {% endif %}
+    </div>
+
+    <!-- Payslip Document -->
+    <div class="payslip-card">
+
+        <!-- Header -->
+        <div class="payslip-header">
+            <div class="company-section">
+                <h1 class="company-name">AmaliTech</h1>
+                <p class="company-subtitle">Payroll Management System</p>
+            </div>
+            <div class="document-section">
+                <h2 class="doc-type">PAYSLIP</h2>
+                <div class="pay-period">
+                    <span class="period-month">{{ payslip.month|date:"F" }}</span>
+                    <span class="period-year">{{ payslip.year }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee Information -->
+        <div class="employee-section">
+            <table class="employee-table">
+                <tr>
+                    <td class="label">Employee Name:</td>
+                    <td class="value">{{ payslip.employee.full_name }}</td>
+                    <td class="label">Employee ID:</td>
+                    <td class="value">{{ payslip.employee.employee_id|default:'-' }}</td>
+                </tr>
+                <tr>
+                    <td class="label">Department:</td>
+                    <td class="value">{{ payslip.employee.department|default:'-' }}</td>
+                    <td class="label">Position:</td>
+                    <td class="value">{{ payslip.employee.position|default:'-' }}</td>
+                </tr>
+                <tr>
+                    <td class="label">SSNIT Number:</td>
+                    <td class="value">{{ payslip.employee.ssnit_number|default:'-' }}</td>
+                    <td class="label">TIN Number:</td>
+                    <td class="value">{{ payslip.employee.tin_number|default:'-' }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Earnings and Deductions -->
+        <div class="payslip-body">
+            <div class="body-column earnings-section">
+                <h3 class="section-title">Earnings</h3>
+                <table class="items-table">
+                    <tbody>
+                        {% for entry in payslip.entries.all %}
+                            {% if entry.entry_type == 'Earning' %}
+                            <tr>
+                                <td class="item-desc">{{ entry.name }}</td>
+                                <td class="item-value">GH₵ {{ entry.amount|floatformat:2|intcomma }}</td>
+                            </tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="subtotal-row">
+                            <td>Gross Earnings</td>
+                            <td>GH₵ {{ payslip.gross_pay|floatformat:2|intcomma }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="body-column deductions-section">
+                <h3 class="section-title">Deductions</h3>
+                <table class="items-table">
+                    <tbody>
+                        {% for entry in payslip.entries.all %}
+                            {% if entry.entry_type == 'Deduction' %}
+                            <tr>
+                                <td class="item-desc">
+                                    {{ entry.get_display_name }}
+                                    {% if entry.name == 'SSNIT Contribution (5.5%)' %}
+                                        <button type="button" class="info-icon no-print" onclick="toggleBreakdown('ssnit-breakdown')" title="View calculation">
+                                            <i class="bi bi-info-circle-fill"></i>
+                                        </button>
+                                    {% elif entry.name == 'Income Tax (PAYE)' %}
+                                        <button type="button" class="info-icon no-print" onclick="toggleBreakdown('paye-breakdown')" title="View calculation">
+                                            <i class="bi bi-info-circle-fill"></i>
+                                        </button>
+                                    {% endif %}
+                                </td>
+                                <td class="item-value">GH₵ {{ entry.amount|floatformat:2|intcomma }}</td>
+                            </tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="subtotal-row">
+                            <td>Total Deductions</td>
+                            <td>GH₵ {{ payslip.total_deductions|floatformat:2|intcomma }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tax Reliefs (Shows even with just Personal Relief) -->
+        {% if payslip.total_tax_relief > 0 %}
+        <div class="relief-section">
+            <h3 class="section-title">Tax Reliefs Applied</h3>
+            <table class="items-table relief-table">
+                <tbody>
+                    {% for entry in payslip.entries.all %}
+                        {% if entry.entry_type == 'Relief' %}
+                        <tr>
+                            <td class="item-desc">{{ entry.name }}</td>
+                            <td class="item-value">GH₵ {{ entry.amount|floatformat:2|intcomma }}</td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="subtotal-row">
+                        <td>Total Tax Relief</td>
+                        <td>GH₵ {{ payslip.total_tax_relief|floatformat:2|intcomma }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+            <p class="relief-note">
+                <i class="bi bi-shield-check"></i> These reliefs reduce your taxable income before PAYE calculation.
+            </p>
+        </div>
+        {% endif %}
+
+        <!-- Breakdowns (Hidden by default) -->
+        <div class="breakdowns-section no-print">
+            <!-- SSNIT Breakdown -->
+            <div id="ssnit-breakdown" class="breakdown-box" style="display: none;">
+                <h4><i class="bi bi-calculator"></i> SSNIT Calculation</h4>
+                <table class="breakdown-table">
+                    <tr>
+                        <td>Basic Salary:</td>
+                        <td class="text-right">GH₵ {{ payslip.basic_salary|floatformat:2|intcomma }}</td>
+                    </tr>
+                    <tr>
+                        <td>Employee Contribution Rate:</td>
+                        <td class="text-right">5.5%</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td><strong>Employee SSNIT:</strong></td>
+                        <td class="text-right"><strong>GH₵ {{ payslip.ssnit_employee|floatformat:2|intcomma }}</strong></td>
+                    </tr>
+                </table>
+                <p class="note-text">
+                    <i class="bi bi-info-circle"></i> Employer contributes 13% (GH₵ {{ payslip.basic_salary|multiply:0.13|floatformat:2|intcomma }})
+                </p>
+            </div>
+
+            <!-- PAYE Breakdown -->
+            {% if payslip.paye_breakdown %}
+            <div id="paye-breakdown" class="breakdown-box" style="display: none;">
+                <h4><i class="bi bi-calculator"></i> Income Tax (PAYE) Calculation</h4>
+                <table class="breakdown-table">
+                    <tr>
+                        <td>Gross Pay:</td>
+                        <td class="text-right">GH₵ {{ payslip.gross_pay|floatformat:2|intcomma }}</td>
+                    </tr>
+                    <tr>
+                        <td>(-) SSNIT Deduction:</td>
+                        <td class="text-right">GH₵ {{ payslip.ssnit_employee|floatformat:2|intcomma }}</td>
+                    </tr>
+                    {% if payslip.total_tax_relief > 0 %}
+                    <tr class="relief-row">
+                        <td>(-) Tax Reliefs:</td>
+                        <td class="text-right">GH₵ {{ payslip.total_tax_relief|floatformat:2|intcomma }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr class="total-row">
+                        <td><strong>Taxable Income:</strong></td>
+                        <td class="text-right"><strong>GH₵ {{ payslip.taxable_income|floatformat:2|intcomma }}</strong></td>
+                    </tr>
+                </table>
+
+                <h5>Tax Brackets Applied:</h5>
+                <table class="bracket-table">
+                    <thead>
+                        <tr>
+                            <th>Income Range</th>
+                            <th>Rate</th>
+                            <th class="text-right">Taxable</th>
+                            <th class="text-right">Tax</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bracket in payslip.paye_breakdown.monthly_brackets %}
+                            {% if bracket.taxable != "0.00" %}
+                            <tr>
+                                <td>{{ bracket.range }}</td>
+                                <td>{{ bracket.rate }}</td>
+                                <td class="text-right">GH₵ {{ bracket.taxable|floatformat:2|intcomma }}</td>
+                                <td class="text-right">GH₵ {{ bracket.tax|floatformat:2|intcomma }}</td>
+                            </tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3"><strong>Total PAYE:</strong></td>
+                            <td class="text-right"><strong>GH₵ {{ payslip.income_tax|floatformat:2|intcomma }}</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Net Pay - REDESIGNED -->
+        <div class="net-pay-section">
+            <table class="net-pay-table">
+                <tr>
+                    <td class="net-pay-label">Net Pay in Words:</td>
+                    <td class="net-pay-words">{{ payslip.net_pay|to_words }} Ghana Cedis Only</td>
+                </tr>
+                <tr>
+                    <td class="net-pay-label">NET PAY:</td>
+                    <td class="net-pay-amount">GH₵ {{ payslip.net_pay|floatformat:2|intcomma }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="payslip-footer">
+            This is a computer-generated payslip and does not require a signature.
+        </div>
+    </div>
+</div>
+
+<style>
+    .payslip-container {
+        max-width: 900px;
+        margin: 30px auto;
+        padding: 0 20px;
+    }
+
+    .payslip-actions {
+        margin-bottom: 20px;
+        display: flex;
+        gap: 10px;
+    }
+
+    .payslip-card {
+        background: white;
+        border: 1px solid #dee2e6;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    /* Header */
+    .payslip-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 30px 40px;
+        background: #f8f9fa;
+        border-bottom: 3px solid #FF6B35;
+    }
+
+    .company-name {
+        margin: 0;
+        font-size: 32px;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .company-subtitle {
+        margin: 5px 0 0;
+        font-size: 14px;
+        color: #6c757d;
+    }
+
+    .doc-type {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 700;
+        color: #2c3e50;
+        text-align: right;
+    }
+
+    .pay-period {
+        margin-top: 8px;
+        text-align: right;
+        font-size: 16px;
+        color: #495057;
+    }
+
+    .period-month {
+        font-weight: 600;
+    }
+
+    /* Employee Info */
+    .employee-section {
+        padding: 25px 40px;
+        background: #ffffff;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .employee-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .employee-table td {
+        padding: 8px 15px;
+        font-size: 14px;
+    }
+
+    .employee-table .label {
+        width: 25%;
+        color: #6c757d;
+        font-weight: 500;
+    }
+
+    .employee-table .value {
+        width: 25%;
+        color: #2c3e50;
+        font-weight: 600;
+    }
+
+    /* Payslip Body */
+    .payslip-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .body-column {
+        padding: 30px 40px;
+    }
+
+    .earnings-section {
+        border-right: 1px solid #dee2e6;
+    }
+
+    .section-title {
+        margin: 0 0 20px;
+        font-size: 18px;
+        font-weight: 600;
+        color: #2c3e50;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .items-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .items-table tbody tr td {
+        padding: 10px 0;
+        border-bottom: 1px solid #f1f3f5;
+        font-size: 14px;
+    }
+
+    .items-table .item-desc {
+        color: #495057;
+    }
+
+    .items-table .item-value {
+        text-align: right;
+        color: #2c3e50;
+        font-weight: 600;
+    }
+
+    .items-table tfoot .subtotal-row td {
+        padding-top: 15px;
+        border-top: 2px solid #2c3e50;
+        border-bottom: none;
+        font-weight: 700;
+        font-size: 15px;
+        color: #2c3e50;
+    }
+
+    /* Info Icon */
+    .info-icon {
+        background: none;
+        border: none;
+        color: #0d6efd;
+        cursor: pointer;
+        padding: 0 5px;
+        font-size: 14px;
+        transition: color 0.2s;
+        margin-left: 5px;
+    }
+
+    .info-icon:hover {
+        color: #FF6B35;
+    }
+
+    /* Relief Section */
+    .relief-section {
+        padding: 30px 40px;
+        background: #f0f9ff;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .relief-table tbody tr td {
+        color: #0c4a6e;
+    }
+
+    .relief-table .item-value {
+        color: #0c4a6e;
+    }
+
+    .relief-table tfoot .subtotal-row td {
+        border-top: 2px solid #0c4a6e;
+        color: #0c4a6e;
+    }
+
+    .relief-note {
+        margin: 15px 0 0;
+        padding: 12px;
+        background: #e0f2fe;
+        border-left: 3px solid #0ea5e9;
+        font-size: 13px;
+        color: #0c4a6e;
+        line-height: 1.5;
+    }
+
+    /* Breakdowns Section */
+    .breakdowns-section {
+        padding: 0 40px 20px;
+        background: #fafafa;
+    }
+
+    .breakdown-box {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 20px;
+        margin-bottom: 15px;
+    }
+
+    .breakdown-box h4 {
+        margin: 0 0 15px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .breakdown-box h5 {
+        margin: 20px 0 10px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #495057;
+    }
+
+    .breakdown-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 10px;
+    }
+
+    .breakdown-table tr td {
+        padding: 8px 0;
+        border-bottom: 1px solid #f1f3f5;
+        font-size: 14px;
+    }
+
+    .breakdown-table .text-right {
+        text-align: right;
+        font-weight: 600;
+    }
+
+    .breakdown-table .relief-row td {
+        color: #0a6e4e;
+    }
+
+    .breakdown-table .total-row {
+        border-top: 2px solid #2c3e50;
+    }
+
+    .breakdown-table .total-row td {
+        padding-top: 12px;
+        border-bottom: none;
+    }
+
+    .bracket-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .bracket-table th,
+    .bracket-table td {
+        padding: 8px;
+        border: 1px solid #dee2e6;
+        text-align: left;
+    }
+
+    .bracket-table th {
+        background: #f8f9fa;
+        font-weight: 600;
+    }
+
+    .bracket-table .text-right {
+        text-align: right;
+    }
+
+    .bracket-table tfoot td {
+        background: #f8f9fa;
+        font-weight: 700;
+        border-top: 2px solid #2c3e50;
+    }
+
+    .note-text {
+        margin: 10px 0 0;
+        font-size: 13px;
+        color: #6c757d;
+        font-style: italic;
+    }
+
+    /* Net Pay Section - REDESIGNED */
+    .net-pay-section {
+        padding: 0;
+        background: #2c3e50;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .net-pay-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .net-pay-table tr:first-child td {
+        padding: 20px 40px 10px;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .net-pay-table tr:last-child td {
+        padding: 15px 40px 25px;
+    }
+
+    .net-pay-label {
+        color: #adb5bd;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+        width: 30%;
+    }
+
+    .net-pay-words {
+        color: white;
+        font-size: 15px;
+        font-style: italic;
+        font-weight: 500;
+    }
+
+    .net-pay-amount {
+        color: #FF6B35;
+        font-size: 36px;
+        font-weight: 700;
+        text-align: right;
+    }
+
+    /* Footer */
+    .payslip-footer {
+        padding: 20px 40px;
+        text-align: center;
+        font-size: 12px;
+        color: #6c757d;
+        background: #f8f9fa;
+    }
+
+    /* Print Styles */
+    @media print {
+        body { background: white; }
+        .no-print { display: none !important; }
+        .sidebar, .top-nav, .page-header { display: none !important; }
+        .main-content { margin: 0 !important; padding: 0 !important; }
+        .payslip-container { max-width: 100%; margin: 0; padding: 0; }
+        .payslip-card { box-shadow: none; border: 1px solid #dee2e6; }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .payslip-header {
+            flex-direction: column;
+            gap: 20px;
+        }
+        .doc-type, .pay-period {
+            text-align: left;
+        }
+        .payslip-body {
+            grid-template-columns: 1fr;
+        }
+        .earnings-section {
+            border-right: none;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .net-pay-label {
+            width: auto;
+        }
+        .net-pay-amount {
+            text-align: left;
+        }
+    }
+</style>
+
+<script>
+function toggleBreakdown(id) {
+    const element = document.getElementById(id);
+    if (element) {
+        element.style.display = element.style.display === 'none' ? 'block' : 'none';
+    }
+}
+</script>
+{% endblock %}

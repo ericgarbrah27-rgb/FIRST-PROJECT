@@ -1,0 +1,225 @@
+{% extends "Payroll/admin_base.html" %}
+{% load humanize %}
+
+{% block title %}Employees - AmaliTech Payroll{% endblock %}
+{% block page_title %}Employee Management{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="mb-4">
+        <h4>Employee List</h4>
+        <p class="text-muted">Viewing {{ employees.count }} employee{{ employees.count|pluralize }}</p>
+    </div>
+
+    {% if employees %}
+
+    <!-- Filters -->
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <input type="text" class="form-control" placeholder="Search employees..."
+                   id="searchInput" onkeyup="filterEmployees()">
+        </div>
+        <div class="col-md-3">
+            <select class="form-select" id="departmentFilter" onchange="filterEmployees()">
+                <option value="">All Departments</option>
+                {% regroup employees by department as department_list %}
+                {% for department in department_list %}
+                    {% if department.grouper %}
+                    <option value="{{ department.grouper }}">{{ department.grouper }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select class="form-select" id="sortFilter" onchange="sortEmployees()">
+                <option value="">Sort by...</option>
+                <option value="name-asc">Name (A-Z)</option>
+                <option value="name-desc">Name (Z-A)</option>
+                <option value="salary-high">Salary (High to Low)</option>
+                <option value="salary-low">Salary (Low to High)</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-secondary w-100" onclick="clearFiltersEmp()">Reset</button>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-responsive">
+        <table class="table table-striped" id="employeesTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Employee ID</th>
+                    <th>Department</th>
+                    <th>Position</th>
+                    <th>Salary</th>
+                    <th>Allowances</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr data-salary="{{ emp.basic_salary }}" data-name="{{ emp.full_name|lower }}" data-department="{{ emp.department|lower }}">
+                    <td>{{ forloop.counter }}</td>
+                    <td><strong>{{ emp.full_name }}</strong></td>
+                    <td>{{ emp.employee_id|default:"-" }}</td>
+                    <td>{{ emp.department|default:"-" }}</td>
+                    <td>{{ emp.position|default:"-" }}</td>
+                    <td>GH₵{{ emp.basic_salary|floatformat:2|intcomma }}</td>
+                    <td>
+                        {% with total_allowances=emp.employee_allowances.all|length %}
+                            {{ total_allowances }}
+                        {% endwith %}
+                    </td>
+                    <td>
+                        <a href="{% url 'Payroll:employee_edit' emp.pk %}" class="btn btn-sm btn-primary">Edit</a>
+                        <button type="button" class="btn btn-sm btn-danger"
+                                onclick="confirmDelete({{ emp.pk }}, '{{ emp.full_name }}')">Delete</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if is_paginated %}
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <div>
+            <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+        </div>
+        <nav>
+            <ul class="pagination pagination-sm mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > page_obj.number|add:'-2' and num < page_obj.number|add:'2' %}
+                    <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+
+    <div class="mt-3">
+        <a href="{% url 'Payroll:employees_export' %}" class="btn btn-success btn-sm">Export to Excel</a>
+    </div>
+
+    {% else %}
+
+    <!-- Empty State -->
+    <div class="text-center py-5">
+        <p class="text-muted">No employees found.</p>
+    </div>
+
+    {% endif %}
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Delete Employee</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="deleteName"></strong>?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <a href="#" id="deleteConfirmBtn" class="btn btn-danger">Delete</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .table th {
+        background-color: #f8f9fa;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function filterEmployees() {
+        const searchInput = document.getElementById('searchInput').value.toLowerCase();
+        const departmentFilter = document.getElementById('departmentFilter').value.toLowerCase();
+        const table = document.getElementById('employeesTable');
+        const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+
+        for (let row of rows) {
+            const name = row.getAttribute('data-name');
+            const department = row.getAttribute('data-department');
+            const rowText = row.textContent.toLowerCase();
+
+            const matchSearch = rowText.includes(searchInput);
+            const matchDepartment = !departmentFilter || department.includes(departmentFilter);
+
+            row.style.display = matchSearch && matchDepartment ? '' : 'none';
+        }
+    }
+
+    function sortEmployees() {
+        const sortValue = document.getElementById('sortFilter').value;
+        if (!sortValue) return;
+
+        const table = document.getElementById('employeesTable');
+        const tbody = table.getElementsByTagName('tbody')[0];
+        const rows = Array.from(tbody.getElementsByTagName('tr'));
+
+        rows.sort((a, b) => {
+            if (sortValue === 'name-asc') {
+                return a.getAttribute('data-name').localeCompare(b.getAttribute('data-name'));
+            } else if (sortValue === 'name-desc') {
+                return b.getAttribute('data-name').localeCompare(a.getAttribute('data-name'));
+            } else if (sortValue === 'salary-high') {
+                return parseFloat(b.getAttribute('data-salary')) - parseFloat(a.getAttribute('data-salary'));
+            } else if (sortValue === 'salary-low') {
+                return parseFloat(a.getAttribute('data-salary')) - parseFloat(b.getAttribute('data-salary'));
+            }
+            return 0;
+        });
+
+        rows.forEach(row => tbody.appendChild(row));
+
+        rows.forEach((row, index) => {
+            row.cells[0].textContent = index + 1;
+        });
+    }
+
+    function clearFiltersEmp() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('departmentFilter').value = '';
+        document.getElementById('sortFilter').value = '';
+        filterEmployees();
+    }
+
+    function confirmDelete(id, name) {
+        document.getElementById('deleteName').textContent = name;
+        document.getElementById('deleteConfirmBtn').href = `/employees/${id}/delete/`;
+        new bootstrap.Modal(document.getElementById('deleteModal')).show();
+    }
+</script>
+{% endblock %}
